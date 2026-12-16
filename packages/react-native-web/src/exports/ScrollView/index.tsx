@@ -388,7 +388,10 @@ const ScrollView = (
 
   const handleScroll = (e: ScrollEvent) => {
     if (process.env.NODE_ENV !== 'production') {
-      if (props.onScroll && props.scrollEventThrottle == null) {
+      if (
+        propsRef.current.onScroll &&
+        propsRef.current.scrollEventThrottle == null
+      ) {
         console.log(
           'You specified `onScroll` on a <ScrollView> but not ' +
             '`scrollEventThrottle`. You will only receive one event. ' +
@@ -399,12 +402,12 @@ const ScrollView = (
       }
     }
 
-    if (props.keyboardDismissMode === 'on-drag') {
+    if (propsRef.current.keyboardDismissMode === 'on-drag') {
       dismissKeyboard();
     }
 
     observedScrollSinceBecomingResponder.current = true;
-    props.onScroll?.(e);
+    propsRef.current.onScroll?.(e);
   };
 
   const setInnerViewRef = (node: HostNode | null) => {
