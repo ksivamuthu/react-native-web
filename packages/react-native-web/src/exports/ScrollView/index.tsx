@@ -13,6 +13,7 @@ import {
   type ReactNode,
   type Ref,
   type TouchEvent,
+  type UIEvent,
   Children,
   useInsertionEffect,
   useRef
@@ -31,7 +32,21 @@ import StyleSheet from '../StyleSheet';
 import UIManager from '../UIManager';
 import View from '../View';
 import type { ViewProps, ViewStyle } from '../View/types';
-import ScrollViewBase, { type ScrollEvent } from './ScrollViewBase';
+
+export type ScrollEvent = {
+  readonly nativeEvent: {
+    readonly contentOffset: { readonly x: number; readonly y: number };
+    readonly contentSize: {
+      readonly height: number;
+      readonly width: number;
+    };
+    readonly layoutMeasurement: {
+      readonly height: number;
+      readonly width: number;
+    };
+  };
+  readonly timeStamp: number;
+};
 
 export type Props = Omit<ViewProps, 'onScroll'> & {
   centerContent?: boolean;
@@ -45,6 +60,8 @@ export type Props = Omit<ViewProps, 'onScroll'> & {
   refreshControl?: ReactNode;
   scrollEnabled?: boolean;
   scrollEventThrottle?: number;
+  showsHorizontalScrollIndicator?: boolean;
+  showsVerticalScrollIndicator?: boolean;
   stickyHeaderIndices?: Array<number>;
   keyboardShouldPersistTaps?: 'always' | 'handled' | 'never' | boolean;
   onMomentumScrollBegin?: (e: NativeScrollEvent) => void;
@@ -83,6 +100,45 @@ function handleMeasureError(e: unknown) {
   console.warn('Error measuring text field: ', e);
 }
 
+function normalizeScrollEvent(e: {
+  readonly target: HTMLElement;
+}): ScrollEvent {
+  return {
+    nativeEvent: {
+      contentOffset: {
+        get x() {
+          return e.target.scrollLeft;
+        },
+        get y() {
+          return e.target.scrollTop;
+        }
+      },
+      contentSize: {
+        get height() {
+          return e.target.scrollHeight;
+        },
+        get width() {
+          return e.target.scrollWidth;
+        }
+      },
+      layoutMeasurement: {
+        get height() {
+          return e.target.offsetHeight;
+        },
+        get width() {
+          return e.target.offsetWidth;
+        }
+      }
+    },
+    timeStamp: Date.now()
+  };
+}
+
+function shouldEmitScrollEvent(lastTick: number, eventThrottle: number) {
+  const timeSinceLastTick = Date.now() - lastTick;
+  return eventThrottle > 0 && timeSinceLastTick >= eventThrottle;
+}
+
 const ScrollView = (
   props: Props & {
     ref?: Ref<ScrollViewNode>;
@@ -101,6 +157,8 @@ const ScrollView = (
   const observedScrollSinceBecomingResponder = useRef(false);
   const additionalScrollOffset = useRef(0);
   const preventNegativeScrollOffset = useRef(false);
+  const scrollState = useRef({ isScrolling: false, scrollLastTick: 0 });
+  const scrollTimeout = useRef<number>(null);
 
   useInsertionEffect(() => {
     propsRef.current = props;
@@ -383,6 +441,12 @@ const ScrollView = (
     refreshControl,
     stickyHeaderIndices,
     pagingEnabled,
+    onTouchMove,
+    onWheel,
+    scrollEnabled = true,
+    scrollEventThrottle = 0,
+    showsHorizontalScrollIndicator,
+    showsVerticalScrollIndicator,
     /* oxlint-disable no-unused-vars */
     ref,
     keyboardDismissMode,
@@ -391,6 +455,68 @@ const ScrollView = (
     /* oxlint-enable no-unused-vars */
     ...rest
   } = props;
+
+  function createPreventableScrollHandler<T>(
+    handler: Nullable<(e: T) => void>
+  ): (e: T) => void {
+    return (e: T) => {
+      if (scrollEnabled) {
+        if (handler) {
+          handler(e);
+        }
+      }
+    };
+  }
+
+  function handleDOMScroll(e: UIEvent<HTMLElement>) {
+    e.stopPropagation();
+    if (e.target === scrollNodeRef.current) {
+      // A scroll happened, so the scroll resets the scrollend timeout.
+      if (scrollTimeout.current != null) {
+        clearTimeout(scrollTimeout.current);
+      }
+      scrollTimeout.current = setTimeout(() => {
+        handleScrollEnd(e);
+      }, 100);
+      if (scrollState.current.isScrolling) {
+        // Scroll last tick may have changed, check if we need to notify
+        if (
+          shouldEmitScrollEvent(
+            scrollState.current.scrollLastTick,
+            scrollEventThrottle
+          )
+        ) {
+          handleScrollTick(e);
+        }
+      } else {
+        // Weren't scrolling, so we must have just started
+        handleScrollStart(e);
+      }
+    }
+  }
+
+  function handleScrollStart(e: UIEvent<HTMLElement>) {
+    scrollState.current.isScrolling = true;
+    handleScrollTick(e);
+  }
+
+  function handleScrollTick(e: UIEvent<HTMLElement>) {
+    scrollState.current.scrollLastTick = Date.now();
+    handleScroll(normalizeScrollEvent(e as typeof e & { target: HTMLElement }));
+  }
+
+  function handleScrollEnd(e: UIEvent<HTMLElement>) {
+    scrollState.current.isScrolling = false;
+    if (scrollNodeRef.current != null) {
+      handleScroll(
+        normalizeScrollEvent(e as typeof e & { target: HTMLElement })
+      );
+    }
+  }
+
+  const hideScrollbar =
+    showsHorizontalScrollIndicator === false ||
+    showsVerticalScrollIndicator === false;
 
   if (process.env.NODE_ENV !== 'production' && props.style) {
     const style = StyleSheet.flatten(props.style);
@@ -459,14 +585,22 @@ const ScrollView = (
 
   const scrollViewProps = {
     ...rest,
-    style: [baseStyle, pagingEnabled && pagingEnabledStyle, props.style],
+    style: [
+      baseStyle,
+      pagingEnabled && pagingEnabledStyle,
+      props.style,
+      !scrollEnabled && styles.scrollDisabled,
+      hideScrollbar && styles.hideScrollbar
+    ],
     onTouchStart: handleTouchStart,
+    onTouchMove: createPreventableScrollHandler(onTouchMove),
     onTouchEnd: handleTouchEnd,
     onTouchCancel: handleTouchCancel,
     onStartShouldSetResponder: stubFalse,
     onStartShouldSetResponderCapture: stubFalse,
     onScrollShouldSetResponder: handleScrollShouldSetResponder,
-    onScroll: handleScroll,
+    onScroll: handleDOMScroll,
+    onWheel: createPreventableScrollHandler(onWheel),
     onResponderGrant: handleResponderGrant,
     onResponderTerminationRequest: handleResponderTerminationRequest,
     onResponderRelease: handleResponderRelease,
@@ -474,10 +608,10 @@ const ScrollView = (
   };
 
   return (
-    <ScrollViewBase {...scrollViewProps} ref={setScrollNodeRef}>
+    <View {...scrollViewProps} ref={setScrollNodeRef}>
       {refreshControl}
       {contentContainer}
-    </ScrollViewBase>
+    </View>
   );
 };
 
@@ -528,6 +662,13 @@ const styles = StyleSheet.create({
   },
   childWrapperHorizontal: {
     flexDirection: 'row'
+  },
+  scrollDisabled: {
+    overflowX: 'hidden',
+    overflowY: 'hidden'
+  },
+  hideScrollbar: {
+    scrollbarWidth: 'none'
   }
 });
 

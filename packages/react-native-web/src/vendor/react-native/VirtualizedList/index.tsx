@@ -19,7 +19,7 @@ import { cloneElement, isValidElement } from 'react';
 
 import RefreshControl from '../../../exports/RefreshControl';
 import ScrollView from '../../../exports/ScrollView';
-import type { ScrollEvent as ScrollViewScrollEvent } from '../../../exports/ScrollView/ScrollViewBase';
+import type { ScrollEvent as ScrollViewScrollEvent } from '../../../exports/ScrollView';
 import StyleSheet from '../../../exports/StyleSheet';
 import View, { type ViewProps } from '../../../exports/View';
 import type { LayoutEvent, Nullable } from '../../../types';
