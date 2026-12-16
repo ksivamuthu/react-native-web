@@ -147,8 +147,8 @@ const ScrollView = (
   const scrollNodeRef = useRef<ScrollViewNode>(null);
   const innerViewRef = useRef<HostNode>(null);
   const propsRef = useRef(props);
-
   const isTouching = useRef(false);
+
   // Reset to false every time becomes responder. This is used to:
   // - Determine if the scroll view has been scrolled and therefore should
   // refuse to give up its responder lock.
@@ -456,28 +456,29 @@ const ScrollView = (
     ...rest
   } = props;
 
-  function createPreventableScrollHandler<T>(
-    handler: Nullable<(e: T) => void>
-  ): (e: T) => void {
-    return (e: T) => {
+  const createPreventableScrollHandler =
+    <T,>(handler: Nullable<(e: T) => void>) =>
+    (e: T) => {
       if (scrollEnabled) {
         if (handler) {
           handler(e);
         }
       }
     };
-  }
 
-  function handleDOMScroll(e: UIEvent<HTMLElement>) {
+  const handleDOMScroll = (e: UIEvent<HTMLElement>) => {
     e.stopPropagation();
+
     if (e.target === scrollNodeRef.current) {
       // A scroll happened, so the scroll resets the scrollend timeout.
       if (scrollTimeout.current != null) {
         clearTimeout(scrollTimeout.current);
       }
+
       scrollTimeout.current = setTimeout(() => {
         handleScrollEnd(e);
       }, 100);
+
       if (scrollState.current.isScrolling) {
         // Scroll last tick may have changed, check if we need to notify
         if (
@@ -493,26 +494,26 @@ const ScrollView = (
         handleScrollStart(e);
       }
     }
-  }
+  };
 
-  function handleScrollStart(e: UIEvent<HTMLElement>) {
+  const handleScrollStart = (e: UIEvent<HTMLElement>) => {
     scrollState.current.isScrolling = true;
     handleScrollTick(e);
-  }
+  };
 
-  function handleScrollTick(e: UIEvent<HTMLElement>) {
+  const handleScrollTick = (e: UIEvent<HTMLElement>) => {
     scrollState.current.scrollLastTick = Date.now();
     handleScroll(normalizeScrollEvent(e as typeof e & { target: HTMLElement }));
-  }
+  };
 
-  function handleScrollEnd(e: UIEvent<HTMLElement>) {
+  const handleScrollEnd = (e: UIEvent<HTMLElement>) => {
     scrollState.current.isScrolling = false;
     if (scrollNodeRef.current != null) {
       handleScroll(
         normalizeScrollEvent(e as typeof e & { target: HTMLElement })
       );
     }
-  }
+  };
 
   const hideScrollbar =
     showsHorizontalScrollIndicator === false ||
