@@ -297,8 +297,6 @@ const ScrollView = (
     preventNegativeScrollOffset.current = false;
   };
 
-  const flashScrollIndicators = () => {};
-
   /**
    * Returns a reference to the underlying scroll responder, which supports
    * operations like `scrollTo`. All ScrollView-like components should
@@ -411,10 +409,6 @@ const ScrollView = (
     propsRef.current.onScroll?.(e);
   };
 
-  const setInnerViewRef = (node: HostNode | null) => {
-    innerViewRef.current = node;
-  };
-
   const setScrollNodeRef = useStable(() => (node: ScrollViewNode | null) => {
     scrollNodeRef.current = node;
     // ScrollView needs to add more methods to the hostNode in addition to those
@@ -428,34 +422,35 @@ const ScrollView = (
       node.getScrollableNode = getScrollableNode;
       (node as { scrollTo: typeof scrollTo }).scrollTo = scrollTo;
       node.scrollToEnd = scrollToEnd;
-      node.flashScrollIndicators = flashScrollIndicators;
+      node.flashScrollIndicators = noop;
       node.scrollResponderScrollTo = scrollResponderScrollTo;
       node.scrollResponderZoomTo = scrollResponderZoomTo;
       node.scrollResponderScrollNativeHandleToKeyboard =
         scrollResponderScrollNativeHandleToKeyboard;
     }
+
     const ref = mergeRefs(propsRef.current.ref);
     ref(node);
   });
 
   const {
     contentContainerStyle,
-    horizontal,
+    horizontal = false,
+    centerContent = false,
     onContentSizeChange,
     refreshControl,
     stickyHeaderIndices,
-    pagingEnabled,
+    pagingEnabled = false,
     onTouchMove,
     onWheel,
     scrollEnabled = true,
     scrollEventThrottle = 0,
-    showsHorizontalScrollIndicator,
-    showsVerticalScrollIndicator,
+    showsHorizontalScrollIndicator = true,
+    showsVerticalScrollIndicator = true,
     /* oxlint-disable no-unused-vars */
     ref,
     keyboardDismissMode,
     onScroll,
-    centerContent,
     /* oxlint-enable no-unused-vars */
     ...rest
   } = props;
@@ -525,9 +520,11 @@ const ScrollView = (
 
   if (process.env.NODE_ENV !== 'production' && props.style) {
     const style = StyleSheet.flatten(props.style);
+
     const childLayoutProps = ['alignItems', 'justifyContent'].filter(
       (prop) => style?.[prop] !== undefined
     );
+
     invariant(
       childLayoutProps.length === 0,
       `ScrollView child layout (${JSON.stringify(childLayoutProps)}) ` +
@@ -535,15 +532,9 @@ const ScrollView = (
     );
   }
 
-  let contentSizeChangeProps: { onLayout?: (e: LayoutEvent) => void } = {};
-  if (onContentSizeChange) {
-    contentSizeChangeProps = {
-      onLayout: handleContentOnLayout
-    };
-  }
-
   const hasStickyHeaderIndices =
     !horizontal && Array.isArray(stickyHeaderIndices);
+
   const children =
     hasStickyHeaderIndices || pagingEnabled
       ? Children.map(props.children, (child, i) => {
@@ -551,6 +542,7 @@ const ScrollView = (
             hasStickyHeaderIndices &&
             stickyHeaderIndices != null &&
             stickyHeaderIndices.indexOf(i) > -1;
+
           if (child != null && (isSticky || pagingEnabled)) {
             return (
               <View
@@ -571,9 +563,9 @@ const ScrollView = (
 
   const contentContainer = (
     <View
-      {...contentSizeChangeProps}
       collapsable={false}
-      ref={setInnerViewRef}
+      onLayout={onContentSizeChange != null ? handleContentOnLayout : undefined}
+      ref={innerViewRef}
       style={[
         horizontal && styles.contentContainerHorizontal,
         centerContent && styles.contentContainerCenterContent,
@@ -586,37 +578,34 @@ const ScrollView = (
     </View>
   );
 
-  const baseStyle = horizontal ? styles.baseHorizontal : styles.baseVertical;
-  const pagingEnabledStyle = horizontal
-    ? styles.pagingEnabledHorizontal
-    : styles.pagingEnabledVertical;
-
-  const scrollViewProps = {
-    ...rest,
-    style: [
-      baseStyle,
-      pagingEnabled && pagingEnabledStyle,
-      props.style,
-      !scrollEnabled && styles.scrollDisabled,
-      hideScrollbar && styles.hideScrollbar
-    ],
-    onTouchStart: handleTouchStart,
-    onTouchMove: createPreventableScrollHandler(onTouchMove),
-    onTouchEnd: handleTouchEnd,
-    onTouchCancel: handleTouchCancel,
-    onStartShouldSetResponder: stubFalse,
-    onStartShouldSetResponderCapture: stubFalse,
-    onScrollShouldSetResponder: handleScrollShouldSetResponder,
-    onScroll: handleDOMScroll,
-    onWheel: createPreventableScrollHandler(onWheel),
-    onResponderGrant: handleResponderGrant,
-    onResponderTerminationRequest: handleResponderTerminationRequest,
-    onResponderRelease: handleResponderRelease,
-    onResponderReject: noop
-  };
-
   return (
-    <View {...scrollViewProps} ref={setScrollNodeRef}>
+    <View
+      {...rest}
+      onResponderGrant={handleResponderGrant}
+      onResponderReject={noop}
+      onResponderRelease={handleResponderRelease}
+      onResponderTerminationRequest={handleResponderTerminationRequest}
+      onScroll={handleDOMScroll}
+      onScrollShouldSetResponder={handleScrollShouldSetResponder}
+      onStartShouldSetResponder={stubFalse}
+      onStartShouldSetResponderCapture={stubFalse}
+      onTouchCancel={handleTouchCancel}
+      onTouchEnd={handleTouchEnd}
+      onTouchMove={createPreventableScrollHandler(onTouchMove)}
+      onTouchStart={handleTouchStart}
+      onWheel={createPreventableScrollHandler(onWheel)}
+      ref={setScrollNodeRef}
+      style={[
+        horizontal ? styles.baseHorizontal : styles.baseVertical,
+        pagingEnabled &&
+          (horizontal
+            ? styles.pagingEnabledHorizontal
+            : styles.pagingEnabledVertical),
+        props.style,
+        !scrollEnabled && styles.scrollDisabled,
+        hideScrollbar && styles.hideScrollbar
+      ]}
+    >
       {refreshControl}
       {contentContainer}
     </View>
