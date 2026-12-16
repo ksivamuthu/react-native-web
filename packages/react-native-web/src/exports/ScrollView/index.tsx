@@ -14,6 +14,7 @@ import {
   type Ref,
   type TouchEvent,
   type UIEvent,
+  type WheelEvent,
   Children,
   useInsertionEffect,
   useRef
@@ -455,15 +456,17 @@ const ScrollView = (
     ...rest
   } = props;
 
-  const createPreventableScrollHandler =
-    <T,>(handler: Nullable<(e: T) => void>) =>
-    (e: T) => {
-      if (scrollEnabled) {
-        if (handler) {
-          handler(e);
-        }
-      }
-    };
+  const handleTouchMove = (e: TouchEvent<HTMLElement>) => {
+    if (scrollEnabled) {
+      onTouchMove?.(e);
+    }
+  };
+
+  const handleWheel = (e: WheelEvent<HTMLElement>) => {
+    if (scrollEnabled) {
+      onWheel?.(e);
+    }
+  };
 
   const handleDOMScroll = (e: UIEvent<HTMLElement>) => {
     e.stopPropagation();
@@ -591,9 +594,9 @@ const ScrollView = (
       onStartShouldSetResponderCapture={stubFalse}
       onTouchCancel={handleTouchCancel}
       onTouchEnd={handleTouchEnd}
-      onTouchMove={createPreventableScrollHandler(onTouchMove)}
+      onTouchMove={handleTouchMove}
       onTouchStart={handleTouchStart}
-      onWheel={createPreventableScrollHandler(onWheel)}
+      onWheel={handleWheel}
       ref={setScrollNodeRef}
       style={[
         horizontal ? styles.baseHorizontal : styles.baseVertical,
