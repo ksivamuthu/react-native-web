@@ -1220,11 +1220,10 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
       </VirtualizedListContextProvider>
     );
     let ret: ReactNode = innerRet;
-    /* https://github.com/react/react-native-web/issues/2239: Re-enable when ScrollView.Context.Consumer is available.
     if (process.env.NODE_ENV !== 'production') {
       ret = (
         <ScrollView.Context.Consumer>
-          {scrollContext => {
+          {(scrollContext) => {
             if (
               scrollContext != null &&
               !scrollContext.horizontal ===
@@ -1237,7 +1236,7 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
               console.error(
                 'VirtualizedLists should never be nested inside plain ScrollViews with the same ' +
                   'orientation because it can break windowing and other functionality - use another ' +
-                  'VirtualizedList-backed container instead.',
+                  'VirtualizedList-backed container instead.'
               );
               this._hasWarned.nesting = true;
             }
@@ -1245,7 +1244,7 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
           }}
         </ScrollView.Context.Consumer>
       );
-    }*/
+    }
     if (this.props.debug) {
       return (
         <View style={styles.debug}>

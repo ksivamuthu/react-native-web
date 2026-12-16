@@ -32,6 +32,7 @@ import StyleSheet from '../StyleSheet';
 import UIManager from '../UIManager';
 import View from '../View';
 import type { ViewProps, ViewStyle } from '../View/types';
+import ScrollViewContext, { HORIZONTAL, VERTICAL } from './ScrollViewContext';
 
 export type ScrollEvent = {
   readonly nativeEvent: {
@@ -571,7 +572,6 @@ const ScrollView = (
   const contentContainer = (
     <View
       {...contentSizeChangeProps}
-      children={children}
       collapsable={false}
       ref={setInnerViewRef}
       style={[
@@ -579,7 +579,11 @@ const ScrollView = (
         centerContent && styles.contentContainerCenterContent,
         contentContainerStyle
       ]}
-    />
+    >
+      <ScrollViewContext.Provider value={horizontal ? HORIZONTAL : VERTICAL}>
+        {children}
+      </ScrollViewContext.Provider>
+    </View>
   );
 
   const baseStyle = horizontal ? styles.baseHorizontal : styles.baseVertical;
@@ -620,6 +624,7 @@ const ScrollView = (
 };
 
 ScrollView.displayName = 'ScrollView';
+ScrollView.Context = ScrollViewContext;
 
 const commonStyle = {
   flexGrow: 1,
