@@ -16,7 +16,8 @@ import {
   type UIEvent,
   type WheelEvent,
   Children,
-  useImperativeHandle,
+  useCallback,
+  useEffect,
   useLayoutEffect,
   useRef
 } from 'react';
@@ -24,6 +25,7 @@ import type * as RN from 'react-native';
 
 import dismissKeyboard from '../../modules/dismissKeyboard';
 import TextInputState from '../../modules/TextInputState';
+import useMergeRefs from '../../modules/useMergeRefs';
 import type { ResponderEvent } from '../../modules/useResponderEvents/createResponderEvent';
 import type { HostNode, LayoutEvent, Nullable } from '../../types';
 import type { ScrollEvent as NativeScrollEvent } from '../../vendor/react-native/Types/CoreEventTypes';
@@ -191,6 +193,22 @@ const ScrollView = ({
   const scrollState = useRef({ isScrolling: false, scrollLastTick: 0 });
   const scrollTimeout = useRef<number>(null);
   const handleScrollRef = useRef<(e: ScrollEvent) => void>(noop);
+  const horizontalRef = useRef(horizontal);
+
+  // The scroll end timeout and the node methods can run after a re-render.
+  // Keep the latest values in refs so they do not read outdated props.
+  useLayoutEffect(() => {
+    handleScrollRef.current = handleScroll;
+    horizontalRef.current = horizontal;
+  });
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimeout.current != null) {
+        clearTimeout(scrollTimeout.current);
+      }
+    };
+  }, []);
 
   const handleTouchStart = (e: TouchEvent<HTMLElement>) => {
     isTouching.current = true;
@@ -269,10 +287,14 @@ const ScrollView = ({
     onScroll?.(e);
   };
 
-  useImperativeHandle(ref, () => {
-    const node = nodeRef.current;
+  const setScrollMethods = useCallback((node: ScrollViewNode | null) => {
+    // The merged ref changes when the `ref` prop changes. The methods only
+    // read refs, so they are set once per node.
+    if (node == null || node === nodeRef.current) {
+      return;
+    }
 
-    invariant(node != null, 'ScrollView node is not mounted');
+    nodeRef.current = node;
 
     /**
      * A helper function to scroll to a specific point in the scrollview.
@@ -354,8 +376,8 @@ const ScrollView = ({
     node.scrollToEnd = (options?: { animated?: boolean }) => {
       // Default to true
       const animated = options?.animated !== false;
-      const x = horizontal ? node.scrollWidth : 0;
-      const y = horizontal ? 0 : node.scrollHeight;
+      const x = horizontalRef.current ? node.scrollWidth : 0;
+      const y = horizontalRef.current ? 0 : node.scrollHeight;
       scrollResponderScrollTo({ x, y, animated });
     };
 
@@ -412,9 +434,7 @@ const ScrollView = ({
         }
       );
     };
-
-    return node;
-  }, [horizontal]);
+  }, []);
 
   const handleTouchMove = (e: TouchEvent<HTMLElement>) => {
     if (scrollEnabled) {
@@ -428,16 +448,10 @@ const ScrollView = ({
     }
   };
 
-  // The scroll end timeout can fire after a re-render. Keep the latest
-  // handleScroll in a ref so it does not call an outdated onScroll.
-  useLayoutEffect(() => {
-    handleScrollRef.current = handleScroll;
-  });
-
   const handleDOMScroll = (e: UIEvent<HTMLElement>) => {
     e.stopPropagation();
 
-    if (e.target === nodeRef.current) {
+    if (e.target === e.currentTarget) {
       // A scroll happened, so the scroll resets the scrollend timeout.
       if (scrollTimeout.current != null) {
         clearTimeout(scrollTimeout.current);
@@ -445,12 +459,9 @@ const ScrollView = ({
 
       scrollTimeout.current = setTimeout(() => {
         scrollState.current.isScrolling = false;
-
-        if (nodeRef.current != null) {
-          handleScrollRef.current(
-            normalizeScrollEvent(e as typeof e & { target: HTMLElement })
-          );
-        }
+        handleScrollRef.current(
+          normalizeScrollEvent(e as typeof e & { target: HTMLElement })
+        );
       }, 100);
 
       if (scrollState.current.isScrolling) {
@@ -547,7 +558,7 @@ const ScrollView = ({
   return (
     <View
       {...rest}
-      ref={nodeRef}
+      ref={useMergeRefs(setScrollMethods, ref)}
       onResponderGrant={handleResponderGrant}
       onResponderReject={noop}
       onResponderRelease={handleResponderRelease}

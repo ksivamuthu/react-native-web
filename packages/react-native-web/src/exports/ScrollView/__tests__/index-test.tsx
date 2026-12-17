@@ -94,6 +94,29 @@ describe('components/ScrollView', () => {
       expect(onScroll).toHaveBeenCalledTimes(2);
     });
 
+    test('latest value is called when scrolling ends', () => {
+      const onScroll = vi.fn();
+      const nextOnScroll = vi.fn();
+      const ref = createRef<ScrollViewNode>();
+      const { rerender } = render(
+        <ScrollView onScroll={onScroll} ref={ref} scrollEventThrottle={16} />
+      );
+      domEvent.scroll(ref.current);
+      expect(onScroll).toHaveBeenCalledTimes(1);
+      rerender(
+        <ScrollView
+          onScroll={nextOnScroll}
+          ref={ref}
+          scrollEventThrottle={16}
+        />
+      );
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(onScroll).toHaveBeenCalledTimes(1);
+      expect(nextOnScroll).toHaveBeenCalledTimes(1);
+    });
+
     test('is not called after unmount', () => {
       const onScroll = vi.fn();
       const ref = createRef<ScrollViewNode>();
@@ -164,6 +187,53 @@ describe('components/ScrollView', () => {
       expect(node?.scrollResponderScrollNativeHandleToKeyboard).toBeTypeOf(
         'function'
       );
+    });
+
+    test('node has imperative methods without a ref', () => {
+      const { container } = render(<ScrollView />);
+      const node = container.firstChild as ScrollViewNode;
+
+      expect(node.getScrollResponder).toBeTypeOf('function');
+      expect(node.scrollToEnd).toBeTypeOf('function');
+      expect(node.scrollTo).not.toBe(HTMLElement.prototype.scrollTo);
+    });
+
+    test('node methods are not set again when the ref changes', () => {
+      const ref = vi.fn();
+      const nextRef = vi.fn();
+      const { container, rerender } = render(<ScrollView ref={ref} />);
+      const node = container.firstChild as ScrollViewNode;
+      const { scrollTo } = node;
+
+      rerender(<ScrollView ref={nextRef} />);
+      expect(ref).toHaveBeenLastCalledWith(null);
+      expect(nextRef).toHaveBeenLastCalledWith(node);
+      expect(node.scrollTo).toBe(scrollTo);
+    });
+
+    test('scrollToEnd uses the latest "horizontal" value', () => {
+      const ref = createRef<ScrollViewNode>();
+      const { rerender } = render(<ScrollView ref={ref} />);
+      const node = ref.current as ScrollViewNode;
+      const scroll = vi.fn();
+      node.scroll = scroll;
+      Object.defineProperty(node, 'scrollHeight', { value: 200 });
+      Object.defineProperty(node, 'scrollWidth', { value: 300 });
+
+      node.scrollToEnd?.({ animated: false });
+      expect(scroll).toHaveBeenLastCalledWith({
+        top: 200,
+        left: 0,
+        behavior: 'auto'
+      });
+
+      rerender(<ScrollView horizontal ref={ref} />);
+      node.scrollToEnd?.({ animated: false });
+      expect(scroll).toHaveBeenLastCalledWith({
+        top: 0,
+        left: 300,
+        behavior: 'auto'
+      });
     });
   });
 
