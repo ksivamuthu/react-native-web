@@ -17,7 +17,6 @@ import {
   type WheelEvent,
   Children,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef
 } from 'react';
@@ -178,8 +177,9 @@ const ScrollView = ({
   style,
   ...rest
 }: Props & { ref?: Ref<ScrollViewNode> }): ReactNode => {
-  const innerViewRef = useRef<HostNode>(null);
   const nodeRef = useRef<ScrollViewNode>(null);
+  const methodsNodeRef = useRef<ScrollViewNode>(null);
+  const innerViewRef = useRef<HostNode>(null);
   const isTouching = useRef(false);
 
   // Reset to false every time becomes responder. This is used to:
@@ -279,22 +279,14 @@ const ScrollView = ({
     horizontalRef.current = horizontal;
   });
 
-  useEffect(() => {
-    return () => {
-      if (scrollTimeout.current != null) {
-        clearTimeout(scrollTimeout.current);
-      }
-    };
-  }, []);
-
   const setScrollMethods = useCallback((node: ScrollViewNode | null) => {
     // The merged ref changes when the `ref` prop changes. The methods only
     // read refs, so they are set once per node.
-    if (node == null || node === nodeRef.current) {
+    if (node == null || node === methodsNodeRef.current) {
       return;
     }
 
-    nodeRef.current = node;
+    methodsNodeRef.current = node;
 
     /**
      * A helper function to scroll to a specific point in the scrollview.
@@ -459,9 +451,12 @@ const ScrollView = ({
 
       scrollTimeout.current = setTimeout(() => {
         scrollState.current.isScrolling = false;
-        handleScrollRef.current(
-          normalizeScrollEvent(e as typeof e & { target: HTMLElement })
-        );
+
+        if (nodeRef.current != null) {
+          handleScrollRef.current(
+            normalizeScrollEvent(e as typeof e & { target: HTMLElement })
+          );
+        }
       }, 100);
 
       if (scrollState.current.isScrolling) {
@@ -558,7 +553,7 @@ const ScrollView = ({
   return (
     <View
       {...rest}
-      ref={useMergeRefs(setScrollMethods, ref)}
+      ref={useMergeRefs(nodeRef, setScrollMethods, ref)}
       onResponderGrant={handleResponderGrant}
       onResponderReject={noop}
       onResponderRelease={handleResponderRelease}

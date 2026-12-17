@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { domEvent } from 'dom-event-testing-library';
-import { type ComponentRef, createRef } from 'react';
+import { Activity, type ComponentRef, createRef } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 
 import ScrollView, { type ScrollViewNode } from '../';
@@ -115,6 +115,28 @@ describe('components/ScrollView', () => {
       });
       expect(onScroll).toHaveBeenCalledTimes(1);
       expect(nextOnScroll).toHaveBeenCalledTimes(1);
+    });
+
+    test('is called when scrolling starts after being hidden', () => {
+      const onScroll = vi.fn();
+      const ref = createRef<ScrollViewNode>();
+      const renderInActivity = (mode: 'visible' | 'hidden') => (
+        <Activity mode={mode}>
+          <ScrollView onScroll={onScroll} ref={ref} scrollEventThrottle={16} />
+        </Activity>
+      );
+      const { rerender } = render(renderInActivity('visible'));
+      const node = ref.current;
+      domEvent.scroll(node);
+      expect(onScroll).toHaveBeenCalledTimes(1);
+      rerender(renderInActivity('hidden'));
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(onScroll).toHaveBeenCalledTimes(1);
+      rerender(renderInActivity('visible'));
+      domEvent.scroll(node);
+      expect(onScroll).toHaveBeenCalledTimes(2);
     });
 
     test('is not called after unmount', () => {
