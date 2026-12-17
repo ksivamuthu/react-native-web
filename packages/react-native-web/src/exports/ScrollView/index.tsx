@@ -195,21 +195,6 @@ const ScrollView = ({
   const handleScrollRef = useRef<(e: ScrollEvent) => void>(noop);
   const horizontalRef = useRef(horizontal);
 
-  // The scroll end timeout and the node methods can run after a re-render.
-  // Keep the latest values in refs so they do not read outdated props.
-  useLayoutEffect(() => {
-    handleScrollRef.current = handleScroll;
-    horizontalRef.current = horizontal;
-  });
-
-  useEffect(() => {
-    return () => {
-      if (scrollTimeout.current != null) {
-        clearTimeout(scrollTimeout.current);
-      }
-    };
-  }, []);
-
   const handleTouchStart = (e: TouchEvent<HTMLElement>) => {
     isTouching.current = true;
     onTouchStart?.(e);
@@ -286,6 +271,21 @@ const ScrollView = ({
     observedScrollSinceBecomingResponder.current = true;
     onScroll?.(e);
   };
+
+  // The scroll end timeout and the node methods can run after a re-render.
+  // Keep the latest values in refs so they do not read outdated props.
+  useLayoutEffect(() => {
+    handleScrollRef.current = handleScroll;
+    horizontalRef.current = horizontal;
+  });
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimeout.current != null) {
+        clearTimeout(scrollTimeout.current);
+      }
+    };
+  }, []);
 
   const setScrollMethods = useCallback((node: ScrollViewNode | null) => {
     // The merged ref changes when the `ref` prop changes. The methods only
