@@ -75,12 +75,18 @@ export type Props = Omit<ViewProps, 'onScroll'> & {
 
 export type ScrollViewNode = HostNode & {
   getScrollResponder?: () => Nullable<ScrollViewNode>;
+  getScrollableNode?: () => Nullable<ScrollViewNode>;
   getInnerViewNode?: () => Nullable<HostNode>;
   getInnerViewRef?: () => Nullable<HostNode>;
   getNativeScrollRef?: () => Nullable<ScrollViewNode>;
-  getScrollableNode?: () => Nullable<ScrollViewNode>;
+  scrollTo: (
+    options?: RN.ScrollViewScrollToOptions | number,
+    deprecatedX?: number,
+    deprecatedAnimated?: boolean
+  ) => void;
   scrollToEnd?: (options?: { animated?: boolean }) => void;
   flashScrollIndicators?: () => void;
+  // TODO: remove `scrollResponderScrollTo` in 0.23
   scrollResponderScrollTo?: (options?: RN.ScrollViewScrollToOptions) => void;
   scrollResponderZoomTo?: () => void;
   scrollResponderScrollNativeHandleToKeyboard?: (
@@ -331,13 +337,11 @@ const ScrollView = ({
      * to the underlying scroll responder's methods.
      */
     node.getScrollResponder = () => node;
-
+    node.getScrollableNode = () => node;
     node.getInnerViewNode = () => innerViewRef.current;
     node.getInnerViewRef = () => innerViewRef.current;
     node.getNativeScrollRef = () => node;
-    node.getScrollableNode = () => node;
-
-    (node as { scrollTo: typeof scrollTo }).scrollTo = scrollTo;
+    node.scrollTo = scrollTo;
 
     /**
      * If this is a vertical ScrollView scrolls to the bottom.
