@@ -155,7 +155,7 @@ const ScrollView = ({
   disableScrollViewPanResponder = false,
   horizontal = false,
   keyboardDismissMode = 'none',
-  keyboardShouldPersistTaps = 'never',
+  keyboardShouldPersistTaps,
   onContentSizeChange,
   onResponderGrant,
   onResponderRelease,
@@ -178,22 +178,21 @@ const ScrollView = ({
   ...rest
 }: Props & { ref?: Ref<ScrollViewNode> }): ReactNode => {
   const nodeRef = useRef<ScrollViewNode>(null);
-  const methodsNodeRef = useRef<ScrollViewNode>(null);
   const innerViewRef = useRef<HostNode>(null);
   const isTouching = useRef(false);
+  const horizontalRef = useRef(horizontal ?? false);
 
   // Reset to false every time becomes responder. This is used to:
   // - Determine if the scroll view has been scrolled and therefore should
   // refuse to give up its responder lock.
   // - Determine if releasing should dismiss the keyboard when we are in
-  // tap-to-dismiss mode (keyboardShouldPersistTaps is unset, false or 'never').
+  // tap-to-dismiss mode (keyboardShouldPersistTaps is unset or 'never').
   const observedScrollSinceBecomingResponder = useRef(false);
   const additionalScrollOffset = useRef(0);
   const preventNegativeScrollOffset = useRef(false);
   const scrollState = useRef({ isScrolling: false, scrollLastTick: 0 });
   const scrollTimeout = useRef<number>(null);
   const handleScrollRef = useRef<(e: ScrollEvent) => void>(noop);
-  const horizontalRef = useRef(horizontal);
 
   const handleTouchStart = (e: TouchEvent<HTMLElement>) => {
     isTouching.current = true;
@@ -233,10 +232,14 @@ const ScrollView = ({
 
     // By default scroll views will unfocus a textField
     // if another touch occurs outside of it
+    const keyboardNeverPersistTaps =
+      keyboardShouldPersistTaps == null ||
+      keyboardShouldPersistTaps === 'never';
+
     const currentlyFocusedTextInput = TextInputState.currentlyFocusedField();
 
     if (
-      keyboardShouldPersistTaps === 'never' &&
+      keyboardNeverPersistTaps &&
       currentlyFocusedTextInput != null &&
       e.target !== currentlyFocusedTextInput &&
       !observedScrollSinceBecomingResponder.current
@@ -276,17 +279,15 @@ const ScrollView = ({
   // Keep the latest values in refs so they do not read outdated props.
   useLayoutEffect(() => {
     handleScrollRef.current = handleScroll;
-    horizontalRef.current = horizontal;
+    horizontalRef.current = horizontal ?? false;
   });
 
   const setScrollMethods = useCallback((node: ScrollViewNode | null) => {
-    // The merged ref changes when the `ref` prop changes. The methods only
-    // read refs, so they are set once per node.
-    if (node == null || node === methodsNodeRef.current) {
+    // The merged ref changes when the `ref` prop changes, so the methods are
+    // set again. They only read refs, so the new methods act like the old ones.
+    if (node == null) {
       return;
     }
-
-    methodsNodeRef.current = node;
 
     /**
      * A helper function to scroll to a specific point in the scrollview.
@@ -381,14 +382,14 @@ const ScrollView = ({
     };
 
     /**
-     * This method should be used as the callback to onFocus in a TextInputs'
-     * parent view. Note that any module using this mixin needs to return
-     * the parent view's ref in getScrollViewRef() in order to use this method.
-     * @param {any} nodeHandle The TextInput node handle
-     * @param {number} additionalOffset The scroll view's top "contentInset".
+     * Call this from the onFocus of a TextInput inside this ScrollView. It
+     * scrolls so that the bottom of the input is at the bottom of the window.
+     * @param nodeHandle The TextInput node.
+     * @param additionalOffset Extra offset added to the scroll position.
      *        Default is 0.
-     * @param {bool} preventNegativeScrolling Whether to allow pulling the content
-     *        down to make it meet the keyboard's top. Default is false.
+     * @param preventNegativeScrollOffsetParam If true, the scroll position is
+     *        never less than 0, so the content is not pulled down. Default is
+     *        false.
      */
     node.scrollResponderScrollNativeHandleToKeyboard = (
       nodeHandle: HTMLElement,

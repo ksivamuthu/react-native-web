@@ -220,19 +220,6 @@ describe('components/ScrollView', () => {
       expect(node.scrollTo).not.toBe(HTMLElement.prototype.scrollTo);
     });
 
-    test('node methods are not set again when the ref changes', () => {
-      const ref = vi.fn();
-      const nextRef = vi.fn();
-      const { container, rerender } = render(<ScrollView ref={ref} />);
-      const node = container.firstChild as ScrollViewNode;
-      const { scrollTo } = node;
-
-      rerender(<ScrollView ref={nextRef} />);
-      expect(ref).toHaveBeenLastCalledWith(null);
-      expect(nextRef).toHaveBeenLastCalledWith(node);
-      expect(node.scrollTo).toBe(scrollTo);
-    });
-
     test('scrollToEnd uses the latest "horizontal" value', () => {
       const ref = createRef<ScrollViewNode>();
       const { rerender } = render(<ScrollView ref={ref} />);
