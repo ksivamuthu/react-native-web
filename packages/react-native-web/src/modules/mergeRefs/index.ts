@@ -9,27 +9,45 @@ import type { Ref } from 'react';
 
 import type { Nullable } from '../../types';
 
+function setRef<T>(
+  ref: Nullable<Ref<T>>,
+  node: T | null
+): Nullable<() => void> {
+  if (ref == null) {
+    return null;
+  }
+  if (typeof ref === 'function') {
+    const cleanup = ref(node);
+
+    if (typeof cleanup === 'function') {
+      return cleanup;
+    }
+
+    return () => {
+      ref(null);
+    };
+  }
+  if (typeof ref === 'object') {
+    ref.current = node;
+    return () => {
+      ref.current = null;
+    };
+  }
+  console.error(
+    `mergeRefs cannot handle Refs of type boolean, number or string, received ref ${String(
+      ref
+    )}`
+  );
+  return null;
+}
+
 export default function mergeRefs<T = HTMLElement>(
   ...args: ReadonlyArray<Nullable<Ref<T>>>
-): (node: T | null) => void {
+): (node: T | null) => () => void {
   return (node: T | null) => {
-    args.forEach((ref) => {
-      if (ref == null) {
-        return;
-      }
-      if (typeof ref === 'function') {
-        ref(node);
-        return;
-      }
-      if (typeof ref === 'object') {
-        ref.current = node;
-        return;
-      }
-      console.error(
-        `mergeRefs cannot handle Refs of type boolean, number or string, received ref ${String(
-          ref
-        )}`
-      );
-    });
+    const cleanups = args.map((ref) => setRef(ref, node));
+    return () => {
+      cleanups.forEach((cleanup) => cleanup?.());
+    };
   };
 }

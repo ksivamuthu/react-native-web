@@ -12,7 +12,7 @@ import mergeRefs from '../mergeRefs';
 
 export default function useMergeRefs<T = HTMLElement>(
   ...args: ReadonlyArray<Nullable<Ref<T>>>
-): (node: T | null) => void {
+): (node: T | null) => () => void {
   return useMemo(
     () => mergeRefs(...args),
     // oxlint-disable-next-line
