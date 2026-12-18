@@ -11,7 +11,7 @@ import invariant from 'invariant';
 import type * as RN from 'react-native';
 
 import canUseDOM from '../../modules/canUseDom';
-import EventEmitter, { type IEventEmitter } from '../../modules/EventEmitter';
+import EventEmitter from '../../modules/EventEmitter';
 import type { Nullable } from '../../types';
 
 const EVENT_TYPES = ['change', 'memoryWarning'];
@@ -22,7 +22,7 @@ type AppStateEvents = {
 };
 
 const isAvailable: boolean = canUseDOM && !!document.visibilityState;
-let changeEmitter: Nullable<IEventEmitter<AppStateEvents>> = null;
+let changeEmitter: Nullable<RN.IEventEmitter<AppStateEvents>> = null;
 
 const getCurrentState = (): RN.AppStateStatus =>
   !isAvailable || document.visibilityState === 'visible'

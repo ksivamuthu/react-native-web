@@ -6,8 +6,9 @@
  */
 
 import invariant from 'invariant';
+import type * as RN from 'react-native';
 
-import type { EventMap, EventSubscription } from '../../modules/EventEmitter';
+import type { EventMap } from '../../modules/EventEmitter';
 import type { Nullable } from '../../types';
 import DeviceEventEmitter from '../DeviceEventEmitter';
 
@@ -24,12 +25,9 @@ export default class NativeEventEmitter<Events extends EventMap> {
     eventType: K,
     listener: (...args: Events[K]) => unknown,
     context?: unknown
-  ): EventSubscription {
-    let subscription: EventSubscription | null = DeviceEventEmitter.addListener(
-      eventType,
-      listener,
-      context
-    );
+  ): RN.EventSubscription {
+    let subscription: RN.EventSubscription | null =
+      DeviceEventEmitter.addListener(eventType, listener, context);
 
     return {
       remove: () => {

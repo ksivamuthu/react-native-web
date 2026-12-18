@@ -1,6 +1,7 @@
+import type * as RN from 'react-native';
 import { describe, expect, test, vi } from 'vitest';
 
-import EventEmitter, { type IEventEmitter } from '..';
+import EventEmitter from '..';
 
 describe('EventEmitter', () => {
   test('rejects invalid listeners at registration', () => {
@@ -29,7 +30,7 @@ describe('EventEmitter', () => {
   test('takes a fresh snapshot for nested emissions', () => {
     type Events = { change: [] };
 
-    const emitter: IEventEmitter<Events> = new EventEmitter<Events>();
+    const emitter: RN.IEventEmitter<Events> = new EventEmitter<Events>();
     const calls: string[] = [];
 
     emitter.addListener('change', () => {

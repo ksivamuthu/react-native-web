@@ -9,10 +9,7 @@ import invariant from 'invariant';
 import type * as RN from 'react-native';
 
 import canUseDOM from '../../modules/canUseDom';
-import EventEmitter, {
-  type IEventEmitter,
-  type UntypedEvents
-} from '../../modules/EventEmitter';
+import EventEmitter, { type UntypedEvents } from '../../modules/EventEmitter';
 
 const initialURL = canUseDOM ? window.location.href : '';
 
@@ -20,7 +17,7 @@ type Listener = (...args: ReadonlyArray<unknown>) => unknown;
 type LinkingTarget = '_blank' | '_self' | '_parent' | '_top';
 
 class Linking {
-  private listeners: IEventEmitter<UntypedEvents> =
+  private listeners: RN.IEventEmitter<UntypedEvents> =
     new EventEmitter<UntypedEvents>();
 
   addListener(type: string, listener: Listener): RN.EventSubscription {

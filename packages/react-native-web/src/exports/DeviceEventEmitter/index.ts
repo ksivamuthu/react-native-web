@@ -5,12 +5,11 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import EventEmitter, {
-  type IEventEmitter,
-  type UntypedEvents
-} from '../../modules/EventEmitter';
+import type * as RN from 'react-native';
 
-const DeviceEventEmitter: IEventEmitter<UntypedEvents> =
+import EventEmitter, { type UntypedEvents } from '../../modules/EventEmitter';
+
+const DeviceEventEmitter: RN.IEventEmitter<UntypedEvents> =
   new EventEmitter<UntypedEvents>();
 
 export default DeviceEventEmitter;

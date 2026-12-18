@@ -5,6 +5,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import type * as RN from 'react-native';
+
 import type { Nullable } from '../../types';
 
 // oxlint-disable-next-line typescript/no-wrapper-object-types
@@ -17,38 +19,21 @@ export type EventMap = Readonly<
 // oxlint-disable-next-line typescript/no-explicit-any
 export type UntypedEvents = { [name: string]: Array<any> };
 
-export interface EventSubscription {
-  remove(): void;
-}
-
-export interface IEventEmitter<Events extends EventMap> {
-  addListener<K extends keyof Events>(
-    eventType: K,
-    listener: (...args: Events[K]) => unknown,
-    context?: unknown
-  ): EventSubscription;
-  emit<K extends keyof Events>(eventType: K, ...args: Events[K]): void;
-  // oxlint-disable-next-line typescript/no-unnecessary-type-parameters
-  removeAllListeners<K extends keyof Events>(eventType?: K): void;
-  // oxlint-disable-next-line typescript/no-unnecessary-type-parameters
-  listenerCount<K extends keyof Events>(eventType: K): number;
-}
-
-type Registration = EventSubscription & {
+type Registration = RN.EventSubscription & {
   context: unknown;
   listener(...args: ReadonlyArray<UnsafeEventObject>): unknown;
 };
 
 export default class EventEmitter<
   Events extends EventMap = EventMap
-> implements IEventEmitter<Events> {
+> implements RN.IEventEmitter<Events> {
   private readonly registry = new Map<keyof Events, Set<Registration>>();
 
   addListener<K extends keyof Events>(
     eventType: K,
     listener: (...args: Events[K]) => unknown,
     context: unknown
-  ): EventSubscription {
+  ): RN.EventSubscription {
     if (typeof listener !== 'function') {
       throw new TypeError(
         'EventEmitter.addListener(...): 2nd argument must be a function.'
@@ -84,7 +69,7 @@ export default class EventEmitter<
     }
   }
 
-  removeAllListeners<K extends keyof Events>(eventType?: Nullable<K>): void {
+  removeAllListeners(eventType?: Nullable<keyof Events>) {
     // A subscription's remove callback can keep its set alive after deletion.
     if (eventType == null) {
       for (const listeners of this.registry.values()) {
@@ -97,8 +82,7 @@ export default class EventEmitter<
     }
   }
 
-  // oxlint-disable-next-line typescript/no-unnecessary-type-parameters
-  listenerCount<K extends keyof Events>(eventType: K): number {
+  listenerCount(eventType: keyof Events) {
     return this.registry.get(eventType)?.size ?? 0;
   }
 }
