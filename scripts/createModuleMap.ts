@@ -1,4 +1,11 @@
-// Generate both the Babel plugin lookup and the public list for other transforms.
+/**
+ * Creates a map of exported modules, allowing the RNW babel plugin to rewrite
+ * paths only for modules it knows are exported by RNW.
+ * Also generates react-native-web/exports.json for other build tools.
+ *
+ * By default, exits with an error if either file is not up to date.
+ * With --write, updates both files.
+ */
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -10,12 +17,6 @@ const getDirectories = (source: string) =>
 const packagesDir = path.join(import.meta.dirname, '../packages/');
 const exportsDir = path.join(packagesDir, 'react-native-web/src/exports');
 const identifierRegex = /^[A-Za-z_$][\w$]*$/;
-
-const moduleMapOutfile = path.join(
-  packagesDir,
-  'babel-plugin-react-native-web/src/moduleMap.js'
-);
-
 const moduleNames = getDirectories(exportsDir).sort();
 
 const moduleMapEntries = moduleNames
@@ -32,15 +33,14 @@ ${moduleMapEntries}
 };
 `;
 
-const outputs = [
-  [moduleMapOutfile, moduleMapData],
-  [
-    path.join(packagesDir, 'react-native-web/exports.json'),
+const outputs = {
+  [path.join(packagesDir, 'babel-plugin-react-native-web/src/moduleMap.js')]:
+    moduleMapData,
+  [path.join(packagesDir, 'react-native-web/exports.json')]:
     JSON.stringify(moduleNames, null, 2) + '\n'
-  ]
-] as const;
+};
 
-for (const [file, data] of outputs) {
+for (const [file, data] of Object.entries(outputs)) {
   if (process.argv.includes('--write')) {
     fs.writeFileSync(file, data);
   } else if (!fs.existsSync(file) || fs.readFileSync(file, 'utf-8') !== data) {
