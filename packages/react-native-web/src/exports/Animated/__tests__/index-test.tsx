@@ -520,6 +520,17 @@ describe('Animated', () => {
   });
 
   describe('createAnimatedComponent', () => {
+    test('runs the forwarded ref cleanup on unmount', () => {
+      const cleanup = vi.fn();
+      const ref = vi.fn(() => cleanup);
+
+      const { unmount } = render(<Animated.View ref={ref} />);
+      unmount();
+
+      expect(cleanup).toHaveBeenCalledOnce();
+      expect(ref).toHaveBeenCalledOnce();
+    });
+
     test('keeps the same animated nodes when a value updates', () => {
       const value = new Animated.Value(0);
       const ref = createRef<ComponentRef<typeof Animated.View>>();

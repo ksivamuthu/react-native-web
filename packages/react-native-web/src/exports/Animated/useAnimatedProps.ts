@@ -8,6 +8,7 @@
  */
 
 import {
+  type RefCallback,
   useCallback,
   useLayoutEffect,
   useMemo,
@@ -19,11 +20,10 @@ import useRefEffect from '../../modules/useRefEffect';
 import AnimatedProps from './nodes/AnimatedProps';
 
 type ReducedProps = Readonly<Record<string, unknown>>;
-type CallbackRef<T> = (instance: T) => unknown;
 
 export default function useAnimatedProps<TInstance>(
   props: Readonly<Record<string, unknown>>
-): [ReducedProps, CallbackRef<TInstance | null>] {
+): [ReducedProps, RefCallback<TInstance>] {
   const [, scheduleUpdate] = useReducer<number, []>(
     (count: number) => count + 1,
     0

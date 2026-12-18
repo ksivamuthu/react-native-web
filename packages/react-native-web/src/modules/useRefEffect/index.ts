@@ -7,9 +7,13 @@
  * @format
  */
 
-import { type EffectCallback, useCallback, useRef } from 'react';
+import {
+  type EffectCallback,
+  type RefCallback,
+  useCallback,
+  useRef
+} from 'react';
 
-type CallbackRef<T> = (instance: T) => unknown;
 type Cleanup = ReturnType<EffectCallback>;
 
 /**
@@ -28,7 +32,7 @@ type Cleanup = ReturnType<EffectCallback>;
  */
 export default function useRefEffect<TInstance>(
   effect: (instance: TInstance) => Cleanup
-): CallbackRef<TInstance | null> {
+): RefCallback<TInstance> {
   const cleanupRef = useRef<Cleanup>(undefined);
   return useCallback(
     (instance) => {

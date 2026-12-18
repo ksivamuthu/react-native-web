@@ -15,9 +15,9 @@ import {
   useMemo
 } from 'react';
 
+import useMergeRefs from '../../modules/useMergeRefs';
 import type View from '../View';
 import useAnimatedProps from './useAnimatedProps';
-import useMergeRefs from './useMergeRefs';
 
 type PassthroughProps = {
   readonly passthroughAnimatedPropExplicitValues?: ComponentProps<typeof View>;
@@ -57,7 +57,7 @@ export default function createAnimatedComponent<
       TProps & PassthroughProps & { readonly style?: unknown },
       ReturnType<typeof useAnimatedProps<TInstance>>[1]
     ];
-    const ref = useMergeRefs<TInstance | null>(callbackRef, forwardedRef);
+    const ref = useMergeRefs(callbackRef, forwardedRef);
 
     // Some components require explicit passthrough values for animation
     // to work properly. For example, if an animated component is
