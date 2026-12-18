@@ -9,13 +9,6 @@
 
 import invariant from 'invariant';
 
-import NativeAnimatedHelper from '../NativeAnimatedHelper';
-
-const NativeAnimatedAPI = NativeAnimatedHelper.API;
-
-import type { Nullable } from '../../../../types';
-import type { EventSubscription } from '../../vendor/emitter/EventEmitter';
-import type { PlatformConfig } from '../AnimatedPlatformConfig';
 import type AnimatedColor from './AnimatedColor';
 import type { ColorListenerCallback } from './AnimatedColor';
 import type AnimatedValueXY from './AnimatedValueXY';
@@ -35,20 +28,10 @@ let _uniqueId = 1;
 
 class AnimatedNode {
   _listeners: Record<string, unknown>;
-  _platformConfig: Nullable<PlatformConfig>;
-  __nativeAnimatedValueListener: Nullable<EventSubscription>;
   __attach(): void {}
-  __detach(): void {
-    if (this.__isNative && this.__nativeTag != null) {
-      NativeAnimatedHelper.API.dropAnimatedNode(this.__nativeTag);
-      this.__nativeTag = undefined;
-    }
-  }
+  __detach(): void {}
   __getValue(): unknown {
     return undefined;
-  }
-  __getAnimatedValue(): unknown {
-    return this.__getValue();
   }
   __addChild(child: AnimatedNode) {}
   __removeChild(child: AnimatedNode) {}
@@ -56,23 +39,21 @@ class AnimatedNode {
     return [];
   }
 
-  /* Methods and props used by native Animated impl */
+  // Values created with useNativeDriver and attachNativeEvent can still
+  // mark a node as native, even though web has no native module.
   __isNative!: boolean;
-  __nativeTag: Nullable<number>;
-  __shouldUpdateListenersForNewNativeTag!: boolean;
 
   constructor() {
     this._listeners = {};
   }
 
-  __makeNative(platformConfig?: Nullable<PlatformConfig>): void {
+  __makeNative(): void {
     if (!this.__isNative) {
       throw new Error('This node cannot be made a "native" animated node');
     }
 
-    this._platformConfig = platformConfig;
     if (this.hasListeners()) {
-      this._startListeningToNativeValueUpdates();
+      this.__getNativeTag();
     }
   }
 
@@ -87,7 +68,7 @@ class AnimatedNode {
     const id = String(_uniqueId++);
     this._listeners[id] = callback;
     if (this.__isNative) {
-      this._startListeningToNativeValueUpdates();
+      this.__getNativeTag();
     }
     return id;
   }
@@ -100,9 +81,6 @@ class AnimatedNode {
    */
   removeListener(id: string): void {
     delete this._listeners[id];
-    if (this.__isNative && !this.hasListeners()) {
-      this._stopListeningForNativeValueUpdates();
-    }
   }
 
   /**
@@ -112,43 +90,10 @@ class AnimatedNode {
    */
   removeAllListeners(): void {
     this._listeners = {};
-    if (this.__isNative) {
-      this._stopListeningForNativeValueUpdates();
-    }
   }
 
   hasListeners(): boolean {
     return !!Object.keys(this._listeners).length;
-  }
-
-  _startListeningToNativeValueUpdates() {
-    if (
-      this.__nativeAnimatedValueListener &&
-      !this.__shouldUpdateListenersForNewNativeTag
-    ) {
-      return;
-    }
-
-    if (this.__shouldUpdateListenersForNewNativeTag) {
-      this.__shouldUpdateListenersForNewNativeTag = false;
-      this._stopListeningForNativeValueUpdates();
-    }
-
-    NativeAnimatedAPI.startListeningToAnimatedNodeValue(this.__getNativeTag());
-    this.__nativeAnimatedValueListener =
-      NativeAnimatedHelper.nativeEventEmitter.addListener(
-        'onAnimatedValueUpdate',
-        (data) => {
-          if (data.tag !== this.__getNativeTag()) {
-            return;
-          }
-          this.__onAnimatedValueUpdateReceived(data.value);
-        }
-      );
-  }
-
-  __onAnimatedValueUpdateReceived(value: number) {
-    this.__callListeners(value);
   }
 
   __callListeners(value: unknown): void {
@@ -159,52 +104,12 @@ class AnimatedNode {
     }
   }
 
-  _stopListeningForNativeValueUpdates() {
-    if (!this.__nativeAnimatedValueListener) {
-      return;
-    }
-
-    this.__nativeAnimatedValueListener.remove();
-    this.__nativeAnimatedValueListener = null;
-    NativeAnimatedAPI.stopListeningToAnimatedNodeValue(this.__getNativeTag());
+  __getNativeTag(): never {
+    invariant(false, 'Native animated module is not available');
   }
 
-  __getNativeTag(): number {
-    NativeAnimatedHelper.assertNativeAnimatedModule();
-    invariant(
-      this.__isNative,
-      'Attempt to get native tag from node not marked as "native"'
-    );
-
-    const nativeTag =
-      this.__nativeTag ?? NativeAnimatedHelper.generateNewNodeTag();
-
-    if (this.__nativeTag == null) {
-      this.__nativeTag = nativeTag;
-      const config = this.__getNativeConfig();
-      if (this._platformConfig) {
-        config.platformConfig = this._platformConfig;
-      }
-      NativeAnimatedHelper.API.createAnimatedNode(nativeTag, config);
-      this.__shouldUpdateListenersForNewNativeTag = true;
-    }
-
-    return nativeTag;
-  }
-  __getNativeConfig(): Record<string, unknown> {
-    throw new Error(
-      'This JS animated node type cannot be used as native animated node'
-    );
-  }
   toJSON(): unknown {
     return this.__getValue();
-  }
-
-  __getPlatformConfig(): Nullable<PlatformConfig> {
-    return this._platformConfig;
-  }
-  __setPlatformConfig(platformConfig: Nullable<PlatformConfig>) {
-    this._platformConfig = platformConfig;
   }
 }
 

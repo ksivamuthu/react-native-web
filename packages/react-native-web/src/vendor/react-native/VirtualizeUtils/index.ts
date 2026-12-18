@@ -24,7 +24,7 @@ export function elementsThatOverlapOffsets(
     length: number;
     offset: number;
   },
-  zoomScale: number = 1
+  zoomScale: number
 ): Array<number> {
   const itemCount = props.getItemCount(props.data);
   const result = [];
@@ -107,7 +107,6 @@ export function computeWindowedRenderLimits(
     offset: number;
   },
   scrollMetrics: {
-    dt: number;
     offset: number;
     velocity: number;
     visibleLength: number;

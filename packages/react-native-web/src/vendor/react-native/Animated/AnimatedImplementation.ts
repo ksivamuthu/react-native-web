@@ -399,7 +399,7 @@ const parallel = function (
       }
 
       animations.forEach((animation, idx) => {
-        const cb = function (endResult: EndResult | { finished: boolean }) {
+        const cb = function (endResult: EndResult) {
           hasEnded[idx] = true;
           doneCount++;
           if (doneCount === animations.length) {
@@ -560,27 +560,10 @@ function unforkEvent(
 const event = function (
   argMapping: ReadonlyArray<Nullable<Mapping>>,
   config: EventConfig
-): AnimatedEvent | AnimatedEventHandler {
+): AnimatedEventHandler {
   const animatedEvent = new AnimatedEvent(argMapping, config);
-  if (animatedEvent.__isNative) {
-    return animatedEvent;
-  } else {
-    return animatedEvent.__getHandler();
-  }
+  return animatedEvent.__getHandler();
 };
-
-// All types of animated nodes that represent scalar numbers and can be interpolated (etc)
-type AnimatedNumeric =
-  | AnimatedAddition
-  | AnimatedDiffClamp
-  | AnimatedDivision
-  | AnimatedInterpolation<number>
-  | AnimatedModulo
-  | AnimatedMultiplication
-  | AnimatedSubtraction
-  | AnimatedValue;
-
-export type { AnimatedNumeric as Numeric };
 
 /**
  * The `Animated` library is designed to make animations fluid, powerful, and

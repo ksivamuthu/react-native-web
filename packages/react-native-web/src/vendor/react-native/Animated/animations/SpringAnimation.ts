@@ -10,9 +10,8 @@
 import invariant from 'invariant';
 
 import type { Nullable } from '../../../../types';
-import type { PlatformConfig } from '../AnimatedPlatformConfig';
-import { shouldUseNativeDriver } from '../NativeAnimatedHelper';
-import AnimatedColor from '../nodes/AnimatedColor';
+import { warnIfUnsupportedDriver } from '../NativeAnimatedHelper';
+import type AnimatedColor from '../nodes/AnimatedColor';
 import type AnimatedInterpolation from '../nodes/AnimatedInterpolation';
 import type AnimatedValue from '../nodes/AnimatedValue';
 import type AnimatedValueXY from '../nodes/AnimatedValueXY';
@@ -79,7 +78,6 @@ class SpringAnimation extends Animation {
   _lastVelocity: number;
   _startPosition!: number;
   _lastPosition!: number;
-  _fromValue!: number;
   _toValue: number;
   _stiffness: number;
   _damping: number;
@@ -87,13 +85,10 @@ class SpringAnimation extends Animation {
   _initialVelocity: number;
   _delay: number;
   _timeout!: number;
-  _startTime!: number;
   _lastTime!: number;
   _frameTime!: number;
   _onUpdate!: (value: number) => void;
   _animationFrame!: number;
-  _useNativeDriver: boolean;
-  _platformConfig: Nullable<PlatformConfig>;
 
   constructor(config: SpringAnimationConfigSingle) {
     super();
@@ -105,10 +100,7 @@ class SpringAnimation extends Animation {
     this._lastVelocity = config.velocity ?? 0;
     this._toValue = config.toValue;
     this._delay = config.delay ?? 0;
-    this._useNativeDriver = shouldUseNativeDriver(config);
-    this._platformConfig = config.platformConfig;
-    this.__isInteraction = config.isInteraction ?? !this._useNativeDriver;
-    this.__iterations = config.iterations ?? 1;
+    warnIfUnsupportedDriver(config);
 
     if (
       config.stiffness !== undefined ||
@@ -160,40 +152,11 @@ class SpringAnimation extends Animation {
     invariant(this._mass > 0, 'Mass value must be greater than 0');
   }
 
-  __getNativeAnimationConfig(): {
-    damping: number;
-    initialVelocity: number;
-    iterations: number;
-    mass: number;
-    platformConfig: Nullable<PlatformConfig>;
-    overshootClamping: boolean;
-    restDisplacementThreshold: number;
-    restSpeedThreshold: number;
-    stiffness: number;
-    toValue: number;
-    type: string;
-  } {
-    return {
-      type: 'spring',
-      overshootClamping: this._overshootClamping,
-      restDisplacementThreshold: this._restDisplacementThreshold,
-      restSpeedThreshold: this._restSpeedThreshold,
-      stiffness: this._stiffness,
-      damping: this._damping,
-      mass: this._mass,
-      initialVelocity: this._initialVelocity ?? this._lastVelocity,
-      toValue: this._toValue,
-      iterations: this.__iterations,
-      platformConfig: this._platformConfig
-    };
-  }
-
   start(
     fromValue: number,
     onUpdate: (value: number) => void,
     onEnd: Nullable<EndCallback>,
-    previousAnimation: Nullable<Animation>,
-    animatedValue: AnimatedValue
+    previousAnimation: Nullable<Animation>
   ): void {
     this.__active = true;
     this._startPosition = fromValue;
@@ -214,11 +177,7 @@ class SpringAnimation extends Animation {
     }
 
     const start = () => {
-      if (this._useNativeDriver) {
-        this.__startNativeAnimation(animatedValue);
-      } else {
-        this.onUpdate();
-      }
+      this.onUpdate();
     };
 
     //  If this._delay is more than 0, we start after the timeout.
@@ -328,7 +287,7 @@ class SpringAnimation extends Animation {
 
     // Conditions for stopping the spring animation
     let isOvershooting = false;
-    if (this._overshootClamping && this._stiffness !== 0) {
+    if (this._overshootClamping) {
       if (this._startPosition < this._toValue) {
         isOvershooting = position > this._toValue;
       } else {
@@ -336,19 +295,14 @@ class SpringAnimation extends Animation {
       }
     }
     const isVelocity = Math.abs(velocity) <= this._restSpeedThreshold;
-    let isDisplacement = true;
-    if (this._stiffness !== 0) {
-      isDisplacement =
-        Math.abs(this._toValue - position) <= this._restDisplacementThreshold;
-    }
+    const isDisplacement =
+      Math.abs(this._toValue - position) <= this._restDisplacementThreshold;
 
     if (isOvershooting || (isVelocity && isDisplacement)) {
-      if (this._stiffness !== 0) {
-        // Ensure that we end up with a round value
-        this._lastPosition = this._toValue;
-        this._lastVelocity = 0;
-        this._onUpdate(this._toValue);
-      }
+      // Ensure that we end up with a round value
+      this._lastPosition = this._toValue;
+      this._lastVelocity = 0;
+      this._onUpdate(this._toValue);
 
       this.__debouncedOnEnd({ finished: true });
       return;
@@ -357,7 +311,6 @@ class SpringAnimation extends Animation {
   }
 
   stop(): void {
-    super.stop();
     this.__active = false;
     clearTimeout(this._timeout);
     global.cancelAnimationFrame(this._animationFrame);

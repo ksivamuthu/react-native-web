@@ -10,9 +10,6 @@
 import normalizeColor from '@react-native/normalize-colors';
 import invariant from 'invariant';
 
-import type { Nullable } from '../../../../types';
-import type { PlatformConfig } from '../AnimatedPlatformConfig';
-import NativeAnimatedHelper from '../NativeAnimatedHelper';
 import type AnimatedNode from './AnimatedNode';
 import AnimatedWithChildren from './AnimatedWithChildren';
 
@@ -119,8 +116,6 @@ function interpolate(
       return result;
     } else if (extrapolateLeft === 'clamp') {
       result = inputMin;
-    } else if (extrapolateLeft === 'extend') {
-      // noop
     }
   }
 
@@ -129,8 +124,6 @@ function interpolate(
       return result;
     } else if (extrapolateRight === 'clamp') {
       result = inputMax;
-    } else if (extrapolateRight === 'extend') {
-      // noop
     }
   }
 
@@ -170,12 +163,10 @@ function interpolate(
 }
 
 function colorToRgba(input: string): string {
-  let normalizedColor = normalizeColor(input);
-  if (normalizedColor === null || typeof normalizedColor !== 'number') {
+  const normalizedColor = normalizeColor(input);
+  if (normalizedColor == null) {
     return input;
   }
-
-  normalizedColor = normalizedColor || 0;
 
   const r = (normalizedColor & 0xff000000) >>> 24;
   const g = (normalizedColor & 0x00ff0000) >>> 16;
@@ -297,19 +288,17 @@ class AnimatedInterpolation<
     createInterpolation;
 
   _parent: AnimatedNode;
-  _config: InterpolationConfigType<OutputT>;
   _interpolation: (input: number) => OutputT;
 
   constructor(parent: AnimatedNode, config: InterpolationConfigType<OutputT>) {
     super();
     this._parent = parent;
-    this._config = config;
     this._interpolation = createInterpolation(config);
   }
 
-  __makeNative(platformConfig?: Nullable<PlatformConfig>) {
-    this._parent.__makeNative(platformConfig);
-    super.__makeNative(platformConfig);
+  __makeNative() {
+    this._parent.__makeNative();
+    super.__makeNative();
   }
 
   __getValue(): OutputT {
@@ -333,28 +322,6 @@ class AnimatedInterpolation<
 
   __detach(): void {
     this._parent.__removeChild(this);
-    super.__detach();
-  }
-
-  __transformDataType(range: ReadonlyArray<OutputT>): Array<number | string> {
-    return range.map(NativeAnimatedHelper.transformDataType);
-  }
-
-  __getNativeConfig(): Record<string, unknown> {
-    if (process.env.NODE_ENV !== 'production') {
-      NativeAnimatedHelper.validateInterpolation(this._config);
-    }
-
-    return {
-      inputRange: this._config.inputRange,
-      // Only the `outputRange` can contain strings so we don't need to transform `inputRange` here
-      outputRange: this.__transformDataType(this._config.outputRange),
-      extrapolateLeft:
-        this._config.extrapolateLeft || this._config.extrapolate || 'extend',
-      extrapolateRight:
-        this._config.extrapolateRight || this._config.extrapolate || 'extend',
-      type: 'interpolation'
-    };
   }
 }
 

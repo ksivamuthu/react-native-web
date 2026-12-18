@@ -7,8 +7,6 @@
  * @format
  */
 
-import type { Nullable } from '../../../../types';
-import type { PlatformConfig } from '../AnimatedPlatformConfig';
 import type { InterpolationConfigType } from './AnimatedInterpolation';
 import AnimatedInterpolation from './AnimatedInterpolation';
 import type { AnimatedNumericNode } from './AnimatedNode';
@@ -24,9 +22,9 @@ class AnimatedModulo extends AnimatedWithChildren {
     this._modulus = modulus;
   }
 
-  __makeNative(platformConfig?: Nullable<PlatformConfig>) {
-    this._a.__makeNative(platformConfig);
-    super.__makeNative(platformConfig);
+  __makeNative() {
+    this._a.__makeNative();
+    super.__makeNative();
   }
 
   __getValue(): number {
@@ -47,15 +45,6 @@ class AnimatedModulo extends AnimatedWithChildren {
 
   __detach(): void {
     this._a.__removeChild(this);
-    super.__detach();
-  }
-
-  __getNativeConfig(): Record<string, unknown> {
-    return {
-      type: 'modulus',
-      input: this._a.__getNativeTag(),
-      modulus: this._modulus
-    };
   }
 }
 

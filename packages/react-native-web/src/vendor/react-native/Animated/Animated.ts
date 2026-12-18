@@ -8,15 +8,6 @@
  */
 
 import Platform from '../../../exports/Platform';
-type AnimatedFlatList = typeof import('./components/AnimatedFlatList').default;
-type AnimatedImage = typeof import('./components/AnimatedImage').default;
-type AnimatedScrollView =
-  typeof import('./components/AnimatedScrollView').default;
-type AnimatedSectionList =
-  typeof import('./components/AnimatedSectionList').default;
-type AnimatedText = typeof import('./components/AnimatedText').default;
-type AnimatedView = typeof import('./components/AnimatedView').default;
-
 import AnimatedImplementation from './AnimatedImplementation';
 import AnimatedMock from './AnimatedMock';
 import FlatList from './components/AnimatedFlatList';

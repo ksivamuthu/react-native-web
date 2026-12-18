@@ -10,10 +10,7 @@
 import invariant from 'invariant';
 
 import type { Nullable } from '../../../types';
-import NativeAnimatedHelper, {
-  shouldUseNativeDriver
-} from './NativeAnimatedHelper';
-import type { EventMapping } from './NativeAnimatedModule';
+import { warnIfUnsupportedDriver } from './NativeAnimatedHelper';
 import AnimatedValue from './nodes/AnimatedValue';
 
 export type Mapping = { [key: string]: Mapping } | AnimatedValue;
@@ -27,25 +24,17 @@ export type EventConfig = {
 };
 
 export function attachNativeEvent(
-  viewRef: Nullable<number>,
-  eventName: string,
+  _viewRef: Nullable<number>,
+  _eventName: string,
   argMapping: ReadonlyArray<Nullable<Mapping>>
 ): { detach: () => void } {
-  // Find animated values in `argMapping` and create an array representing their
-  // key path inside the `nativeEvent` object. Ex.: ['contentOffset', 'x'].
-  const eventMappings: Array<EventMapping> = [];
-
-  const traverse = (value: Nullable<Mapping>, path: Array<string>) => {
+  const traverse = (value: Nullable<Mapping>) => {
     if (value instanceof AnimatedValue) {
       value.__makeNative();
-
-      eventMappings.push({
-        nativeEventPath: path,
-        animatedValueTag: value.__getNativeTag()
-      });
+      value.__getNativeTag();
     } else if (typeof value === 'object') {
       for (const key in value) {
-        traverse(value[key], path.concat(key));
+        traverse(value[key]);
       }
     }
   };
@@ -55,32 +44,8 @@ export function attachNativeEvent(
     'Native driven events only support animated values contained inside `nativeEvent`.'
   );
 
-  // Assume that the event containing `nativeEvent` is always the first argument.
-  traverse((argMapping[0] as { [key: string]: Mapping }).nativeEvent, []);
-
-  if (viewRef != null) {
-    eventMappings.forEach((mapping) => {
-      NativeAnimatedHelper.API.addAnimatedEventToView(
-        viewRef,
-        eventName,
-        mapping
-      );
-    });
-  }
-
-  return {
-    detach() {
-      if (viewRef != null) {
-        eventMappings.forEach((mapping) => {
-          NativeAnimatedHelper.API.removeAnimatedEventFromView(
-            viewRef,
-            eventName,
-            mapping.animatedValueTag
-          );
-        });
-      }
-    }
-  };
+  traverse((argMapping[0] as { [key: string]: Mapping }).nativeEvent);
+  return { detach() {} };
 }
 
 function validateMapping(
@@ -143,8 +108,7 @@ function validateMapping(
 export class AnimatedEvent {
   _argMapping: ReadonlyArray<Nullable<Mapping>>;
   _listeners: Array<AnimatedEventListener> = [];
-  _attachedEvent: Nullable<{ detach: () => void }>;
-  __isNative: boolean;
+  readonly __isNative = false;
 
   constructor(
     argMapping: ReadonlyArray<Nullable<Mapping>>,
@@ -160,8 +124,7 @@ export class AnimatedEvent {
     if (config.listener) {
       this.__addListener(config.listener);
     }
-    this._attachedEvent = null;
-    this.__isNative = shouldUseNativeDriver(config);
+    warnIfUnsupportedDriver(config);
   }
 
   __addListener(callback: AnimatedEventListener): void {
@@ -174,44 +137,7 @@ export class AnimatedEvent {
     );
   }
 
-  __attach(viewRef: Nullable<number>, eventName: string) {
-    invariant(
-      this.__isNative,
-      'Only native driven events need to be attached.'
-    );
-
-    this._attachedEvent = attachNativeEvent(
-      viewRef,
-      eventName,
-      this._argMapping
-    );
-  }
-
-  __detach(viewTag: Nullable<number>, eventName: string) {
-    invariant(
-      this.__isNative,
-      'Only native driven events need to be detached.'
-    );
-
-    this._attachedEvent && this._attachedEvent.detach();
-  }
-
   __getHandler(): AnimatedEventHandler {
-    if (this.__isNative) {
-      if (process.env.NODE_ENV !== 'production') {
-        let validatedMapping = false;
-        return (...args) => {
-          if (!validatedMapping) {
-            validateMapping(this._argMapping, args);
-            validatedMapping = true;
-          }
-          this._callListeners(...args);
-        };
-      } else {
-        return this._callListeners;
-      }
-    }
-
     let validatedMapping = false;
     return (...args) => {
       if (process.env.NODE_ENV !== 'production' && !validatedMapping) {
@@ -219,11 +145,7 @@ export class AnimatedEvent {
         validatedMapping = true;
       }
 
-      const traverse = (
-        recMapping: Nullable<Mapping>,
-        recEvt: unknown,
-        key: string
-      ) => {
+      const traverse = (recMapping: Nullable<Mapping>, recEvt: unknown) => {
         if (recMapping instanceof AnimatedValue) {
           if (typeof recEvt === 'number') {
             recMapping.setValue(recEvt);
@@ -232,14 +154,13 @@ export class AnimatedEvent {
           for (const mappingKey in recMapping) {
             traverse(
               recMapping[mappingKey],
-              (recEvt as { readonly [key: string]: unknown })[mappingKey],
-              mappingKey
+              (recEvt as { readonly [key: string]: unknown })[mappingKey]
             );
           }
         }
       };
       this._argMapping.forEach((mapping, idx) => {
-        traverse(mapping, args[idx], 'arg' + idx);
+        traverse(mapping, args[idx]);
       });
 
       this._callListeners(...args);

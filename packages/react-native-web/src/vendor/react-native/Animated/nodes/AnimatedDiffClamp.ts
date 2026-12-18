@@ -7,8 +7,6 @@
  * @format
  */
 
-import type { Nullable } from '../../../../types';
-import type { PlatformConfig } from '../AnimatedPlatformConfig';
 import type { InterpolationConfigType } from './AnimatedInterpolation';
 import AnimatedInterpolation from './AnimatedInterpolation';
 import type { AnimatedNumericNode } from './AnimatedNode';
@@ -30,9 +28,9 @@ class AnimatedDiffClamp extends AnimatedWithChildren {
     this._value = this._lastValue = this._a.__getValue();
   }
 
-  __makeNative(platformConfig?: Nullable<PlatformConfig>) {
-    this._a.__makeNative(platformConfig);
-    super.__makeNative(platformConfig);
+  __makeNative() {
+    this._a.__makeNative();
+    super.__makeNative();
   }
 
   interpolate<OutputT extends number | string>(
@@ -55,16 +53,6 @@ class AnimatedDiffClamp extends AnimatedWithChildren {
 
   __detach(): void {
     this._a.__removeChild(this);
-    super.__detach();
-  }
-
-  __getNativeConfig(): Record<string, unknown> {
-    return {
-      type: 'diffclamp',
-      input: this._a.__getNativeTag(),
-      min: this._min,
-      max: this._max
-    };
   }
 }
 

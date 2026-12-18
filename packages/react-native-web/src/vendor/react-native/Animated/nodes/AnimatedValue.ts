@@ -12,7 +12,6 @@ import type {
   default as Animation,
   EndCallback
 } from '../animations/Animation';
-import NativeAnimatedHelper from '../NativeAnimatedHelper';
 import type { InterpolationConfigType } from './AnimatedInterpolation';
 import AnimatedInterpolation from './AnimatedInterpolation';
 import type AnimatedNode from './AnimatedNode';
@@ -24,8 +23,6 @@ export type AnimatedValueConfig = Readonly<{
 }>;
 
 type AnimatedStyleNode = AnimatedNode & { update: () => void };
-
-const NativeAnimatedAPI = NativeAnimatedHelper.API;
 
 /**
  * Animated works by building a directed acyclic graph of dependencies
@@ -63,17 +60,6 @@ function _flush(rootNode: AnimatedValue): void {
 }
 
 /**
- * Some operations are executed only on batch end, which is _mostly_ scheduled when
- * Animated component props change. For some of the changes which require immediate execution
- * (e.g. setValue), we create a separate batch in case none is scheduled.
- */
-function _executeAsAnimatedBatch(id: string, operation: () => void) {
-  NativeAnimatedAPI.setWaitingForIdentifier(id);
-  operation();
-  NativeAnimatedAPI.unsetWaitingForIdentifier(id);
-}
-
-/**
  * Standard value for driving animations.  One `Animated.Value` can drive
  * multiple properties in a synchronized fashion, but can only be driven by one
  * mechanism at a time.  Using a new mechanism (e.g. starting a new animation,
@@ -103,12 +89,9 @@ class AnimatedValue extends AnimatedWithChildren {
 
   __detach() {
     if (this.__isNative) {
-      NativeAnimatedAPI.getValue(this.__getNativeTag(), (value) => {
-        this._value = value - this._offset;
-      });
+      this.__getNativeTag();
     }
     this.stopAnimation();
-    super.__detach();
   }
 
   __getValue(): number {
@@ -131,9 +114,7 @@ class AnimatedValue extends AnimatedWithChildren {
       !this.__isNative /* don't perform a flush for natively driven values */
     );
     if (this.__isNative) {
-      _executeAsAnimatedBatch(this.__getNativeTag().toString(), () =>
-        NativeAnimatedAPI.setAnimatedNodeValue(this.__getNativeTag(), value)
-      );
+      this.__getNativeTag();
     }
   }
 
@@ -147,7 +128,7 @@ class AnimatedValue extends AnimatedWithChildren {
   setOffset(offset: number): void {
     this._offset = offset;
     if (this.__isNative) {
-      NativeAnimatedAPI.setAnimatedNodeOffset(this.__getNativeTag(), offset);
+      this.__getNativeTag();
     }
   }
 
@@ -161,7 +142,7 @@ class AnimatedValue extends AnimatedWithChildren {
     this._value += this._offset;
     this._offset = 0;
     if (this.__isNative) {
-      NativeAnimatedAPI.flattenAnimatedNodeOffset(this.__getNativeTag());
+      this.__getNativeTag();
     }
   }
 
@@ -175,7 +156,7 @@ class AnimatedValue extends AnimatedWithChildren {
     this._offset += this._value;
     this._value = 0;
     if (this.__isNative) {
-      NativeAnimatedAPI.extractAnimatedNodeOffset(this.__getNativeTag());
+      this.__getNativeTag();
     }
   }
 
@@ -192,7 +173,7 @@ class AnimatedValue extends AnimatedWithChildren {
     this._animation = null;
     if (callback) {
       if (this.__isNative) {
-        NativeAnimatedAPI.getValue(this.__getNativeTag(), callback);
+        this.__getNativeTag();
       } else {
         callback(this.__getValue());
       }
@@ -208,15 +189,8 @@ class AnimatedValue extends AnimatedWithChildren {
     this.stopAnimation(callback);
     this._value = this._startingValue;
     if (this.__isNative) {
-      NativeAnimatedAPI.setAnimatedNodeValue(
-        this.__getNativeTag(),
-        this._startingValue
-      );
+      this.__getNativeTag();
     }
-  }
-
-  __onAnimatedValueUpdateReceived(value: number): void {
-    this._updateValue(value, false /*flush*/);
   }
 
   /**
@@ -242,7 +216,6 @@ class AnimatedValue extends AnimatedWithChildren {
     animation.start(
       this._value,
       (value) => {
-        // Natively driven animations will never call into that callback
         this._updateValue(value, true /* flush */);
       },
       (result) => {
@@ -282,14 +255,6 @@ class AnimatedValue extends AnimatedWithChildren {
       _flush(this);
     }
     super.__callListeners(this.__getValue());
-  }
-
-  __getNativeConfig(): Record<string, unknown> {
-    return {
-      type: 'value',
-      value: this._value,
-      offset: this._offset
-    };
   }
 }
 

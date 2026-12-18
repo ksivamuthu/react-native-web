@@ -40,18 +40,9 @@ class Batchinator {
     this._delay = delayMS;
     this._callback = callback;
   }
-  /*
-   * Cleanup any pending tasks.
-   *
-   * By default, if there is a pending task the callback is run immediately. Set the option abort to
-   * true to not call the callback if it was pending.
-   */
-  dispose(options: { abort: boolean } = { abort: false }) {
+  dispose() {
     if (this._taskHandle) {
       this._taskHandle.cancel();
-      if (!options.abort) {
-        this._callback();
-      }
       this._taskHandle = null;
     }
   }

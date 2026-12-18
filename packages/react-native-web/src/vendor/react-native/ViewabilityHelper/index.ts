@@ -103,8 +103,7 @@ class ViewabilityHelper {
       length: number;
       offset: number;
     }>,
-    // Optional optimization to reduce the scan size
-    renderRange?: {
+    renderRange: {
       first: number;
       last: number;
     }
@@ -127,7 +126,7 @@ class ViewabilityHelper {
       return viewableIndices;
     }
     let firstVisible = -1;
-    const { first, last } = renderRange || { first: 0, last: itemCount - 1 };
+    const { first, last } = renderRange;
     if (last >= itemCount) {
       console.warn(
         'Invalid render range computing viewability ' +
@@ -187,8 +186,7 @@ class ViewabilityHelper {
       viewableItems: Array<ViewToken>;
       changed: Array<ViewToken>;
     }) => void,
-    // Optional optimization to reduce the scan size
-    renderRange?: {
+    renderRange: {
       first: number;
       last: number;
     }

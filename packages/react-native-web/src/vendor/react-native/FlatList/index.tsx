@@ -12,7 +12,6 @@ import memoizeOne from 'memoize-one';
 import type { ComponentProps, ReactNode } from 'react';
 import { Fragment, PureComponent } from 'react';
 
-import Platform from '../../../exports/Platform';
 import StyleSheet from '../../../exports/StyleSheet';
 import View, { type ViewProps } from '../../../exports/View';
 import deepDiffer from '../deepDiffer';
@@ -162,7 +161,7 @@ type OptionalProps<ItemT> = {
 function removeClippedSubviewsOrDefault(
   removeClippedSubviews: Nullable<boolean>
 ) {
-  return removeClippedSubviews ?? Platform.OS === 'android';
+  return removeClippedSubviews ?? false;
 }
 
 // numColumnsOrDefault(this.props.numColumns)

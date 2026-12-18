@@ -10,14 +10,7 @@
 /*
  * @returns {bool} true if different, false if equal
  */
-const deepDiffer = function (
-  one: unknown,
-  two: unknown,
-  maxDepth: number = -1
-): boolean {
-  if (maxDepth === 0) {
-    return true;
-  }
+const deepDiffer = function (one: unknown, two: unknown): boolean {
   if (one === two) {
     // Short circuit on identical object references instead of traversing them.
     return false;
@@ -48,7 +41,7 @@ const deepDiffer = function (
       return true;
     }
     for (let ii = 0; ii < len; ii++) {
-      if (deepDiffer(one[ii], two[ii], maxDepth - 1)) {
+      if (deepDiffer(one[ii], two[ii])) {
         return true;
       }
     }
@@ -57,8 +50,7 @@ const deepDiffer = function (
       if (
         deepDiffer(
           (one as Record<string, unknown>)[key],
-          (two as Record<string, unknown>)[key],
-          maxDepth - 1
+          (two as Record<string, unknown>)[key]
         )
       ) {
         return true;

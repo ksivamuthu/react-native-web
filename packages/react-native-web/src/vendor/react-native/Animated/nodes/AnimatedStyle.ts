@@ -8,8 +8,6 @@
  */
 
 import StyleSheet from '../../../../exports/StyleSheet';
-import type { Nullable } from '../../../../types';
-import NativeAnimatedHelper from '../NativeAnimatedHelper';
 import AnimatedNode from './AnimatedNode';
 import AnimatedTransform from './AnimatedTransform';
 import AnimatedWithChildren from './AnimatedWithChildren';
@@ -73,27 +71,6 @@ class AnimatedStyle extends AnimatedWithChildren {
     return [this._inputStyle, this._walkStyleAndGetValues(this._style)];
   }
 
-  // Recursively get animated values for nested styles (like iOS's shadowOffset)
-  _walkStyleAndGetAnimatedValues(
-    style: Readonly<AnimatedStyleObject>
-  ): Record<string, unknown> {
-    const updatedStyle: Record<string, unknown> = {};
-    for (const key in style) {
-      const value = style[key];
-      if (value instanceof AnimatedNode) {
-        updatedStyle[key] = value.__getAnimatedValue();
-      } else if (value && !Array.isArray(value) && typeof value === 'object') {
-        // Support animating nested values (for example: shadowOffset.height)
-        updatedStyle[key] = this._walkStyleAndGetAnimatedValues(value);
-      }
-    }
-    return updatedStyle;
-  }
-
-  __getAnimatedValue(): Record<string, unknown> {
-    return this._walkStyleAndGetAnimatedValues(this._style);
-  }
-
   __attach(): void {
     for (const key in this._style) {
       const value = this._style[key];
@@ -110,7 +87,6 @@ class AnimatedStyle extends AnimatedWithChildren {
         value.__removeChild(this);
       }
     }
-    super.__detach();
   }
 
   __makeNative() {
@@ -121,22 +97,6 @@ class AnimatedStyle extends AnimatedWithChildren {
       }
     }
     super.__makeNative();
-  }
-
-  __getNativeConfig(): Record<string, unknown> {
-    const styleConfig: Record<string, Nullable<number>> = {};
-    for (const styleKey in this._style) {
-      if (this._style[styleKey] instanceof AnimatedNode) {
-        const style = this._style[styleKey];
-        style.__makeNative();
-        styleConfig[styleKey] = style.__getNativeTag();
-      }
-    }
-    NativeAnimatedHelper.validateStyles(styleConfig);
-    return {
-      type: 'style',
-      style: styleConfig
-    };
   }
 }
 

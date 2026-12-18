@@ -142,7 +142,7 @@ class AnimatedValueXY extends AnimatedWithChildren {
    */
   addListener(callback: ValueXYListenerCallback): string {
     const id = String(_uniqueId++);
-    const jointCallback = ({ value: number }: { value: number }) => {
+    const jointCallback = () => {
       callback(this.__getValue());
     };
     this._listeners[id] = {

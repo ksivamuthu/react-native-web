@@ -24,8 +24,6 @@ import StyleSheet from '../../../exports/StyleSheet';
 import View, { type ViewProps } from '../../../exports/View';
 import type { LayoutEvent, Nullable } from '../../../types';
 import Batchinator from '../Batchinator';
-import FillRateHelper from '../FillRateHelper';
-import infoLog from '../infoLog';
 import type { ScrollEvent } from '../Types/CoreEventTypes';
 import clamp from '../Utilities/clamp';
 import type { ViewToken } from '../ViewabilityHelper';
@@ -101,7 +99,6 @@ type InvertedWheelEvent = {
 
 type ScrollMetrics = {
   contentLength: number;
-  dOffset: number;
   dt: number;
   offset: number;
   timestamp: number;
@@ -489,7 +486,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
     super(props);
     this._checkProps(props);
 
-    this._fillRateHelper = new FillRateHelper(this._getFrameMetrics);
     this._updateCellsToRenderBatcher = new Batchinator(
       this._updateCellsToRender,
       this.props.updateCellsBatchingPeriod ?? 50
@@ -832,11 +828,10 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
     if (this._isNestedWithSameOrientation()) {
       this.context.unregisterAsNestedChild({ ref: this });
     }
-    this._updateCellsToRenderBatcher.dispose({ abort: true });
+    this._updateCellsToRenderBatcher.dispose();
     this._viewabilityTuples.forEach((tuple) => {
       tuple.viewabilityHelper.dispose();
     });
-    this._fillRateHelper.deactivateAndFlush();
 
     // REACT-NATIVE-WEB patch to preserve during future RN merges: Support inverted wheel scroller.
     this.teardownWebWheelHandler();
@@ -924,8 +919,7 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
         stickyHeaderIndices.push(cells.length);
       }
 
-      const shouldListenForLayout =
-        getItemLayout == null || debug || this._fillRateHelper.enabled();
+      const shouldListenForLayout = getItemLayout == null || debug;
 
       cells.push(
         <CellRenderer
@@ -940,7 +934,7 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
           key={key}
           prevCellKey={prevCellKey}
           onUpdateSeparators={this._onUpdateSeparators}
-          onCellFocusCapture={(e) => this._onCellFocusCapture(key)}
+          onCellFocusCapture={() => this._onCellFocusCapture(key)}
           onUnmount={this._onCellUnmount}
           ref={(ref) => {
             this._cellRefs[key] = ref;
@@ -1046,10 +1040,7 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
           cellKey={this._getCellKey() + '-header'}
           key="$header"
         >
-          <View
-            onLayout={this._onLayoutHeader}
-            style={[inversionStyle, this.props.ListHeaderComponentStyle]}
-          >
+          <View style={[inversionStyle, this.props.ListHeaderComponentStyle]}>
             {element}
           </View>
         </VirtualizedListCellContextProvider>
@@ -1281,7 +1272,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
 
   _averageCellLength = 0;
   _cellRefs: Record<string, null | CellRenderer<Item>> = {};
-  _fillRateHelper: FillRateHelper;
   _frames: Record<
     string,
     {
@@ -1297,7 +1287,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
   _hasInteracted = false;
   _hasMore = false;
   _hasWarned: Record<string, boolean> = {};
-  _headerLength = 0;
   _hiPriInProgress: boolean = false; // flag to prevent infinite hiPri cell limit update
   _highestMeasuredFrameIndex = 0;
   _indicesToKeys: Map<number, string> = new Map();
@@ -1305,10 +1294,8 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
   _nestedChildLists: ChildListCollection<VirtualizedList> =
     new ChildListCollection();
   _offsetFromParentVirtualizedList: number = 0;
-  _prevParentOffset: number = 0;
   _scrollMetrics: ScrollMetrics = {
     contentLength: 0,
-    dOffset: 0,
     dt: 10,
     offset: 0,
     timestamp: 0,
@@ -1327,14 +1314,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
   _captureScrollRef = (ref: Nullable<ScrollRef>) => {
     this._scrollRef = ref;
   };
-
-  _computeBlankness() {
-    this._fillRateHelper.computeBlankness(
-      this.props,
-      this.state.cellsAroundViewport,
-      this._scrollMetrics
-    );
-  }
 
   _defaultRenderScrollComponent = (props: ScrollComponentProps) => {
     const onRefresh = props.onRefresh;
@@ -1404,7 +1383,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
 
     this._triggerRemeasureForChildListsInCell(cellKey);
 
-    this._computeBlankness();
     this._updateViewableItems(this.props, this.state.cellsAroundViewport);
   };
 
@@ -1463,7 +1441,7 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
             });
           }
         },
-        (error) => {
+        () => {
           console.warn(
             "VirtualizedList: Encountered an error while measuring a list's" +
               ' offset from its containing VirtualizedList.'
@@ -1504,10 +1482,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
   _onLayoutFooter = (e: LayoutEvent) => {
     this._triggerRemeasureForChildListsInCell(this._getFooterCellKey());
     this._footerLength = this._selectLength(e.nativeEvent.layout);
-  };
-
-  _onLayoutHeader = (e: LayoutEvent) => {
-    this._headerLength = this._selectLength(e.nativeEvent.layout);
   };
 
   _renderDebugOverlay(): ReactNode {
@@ -1771,7 +1745,7 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
       contentLength > 5 * visibleLength &&
       !this._hasWarned.perf
     ) {
-      infoLog(
+      console.log(
         'VirtualizedList: You have a large list that is slow to update - make sure your ' +
           'renderItem function renders components that follow React performance best practices ' +
           'like PureComponent, shouldComponentUpdate, etc.',
@@ -1786,7 +1760,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
     this._scrollMetrics = {
       contentLength,
       dt,
-      dOffset,
       offset,
       timestamp,
       velocity,
@@ -1798,10 +1771,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
       return;
     }
     this._maybeCallOnEdgeReached();
-    if (velocity !== 0) {
-      this._fillRateHelper.activate();
-    }
-    this._computeBlankness();
     this._scheduleCellsToRenderUpdate();
   };
 
@@ -1854,7 +1823,7 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
       this._hiPriInProgress = true;
       // Don't worry about interactions when scrolling quickly; focus on filling content as fast
       // as possible.
-      this._updateCellsToRenderBatcher.dispose({ abort: true });
+      this._updateCellsToRenderBatcher.dispose();
       this._updateCellsToRender();
       return;
     } else {
@@ -1881,7 +1850,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
     if (velocity) {
       this._scrollMetrics.velocity = this._selectOffset(velocity);
     }
-    this._computeBlankness();
     this.props.onScrollEndDrag && this.props.onScrollEndDrag(e);
   };
 
@@ -1897,7 +1865,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
       childList._onMomentumScrollEnd(e);
     });
     this._scrollMetrics.velocity = 0;
-    this._computeBlankness();
     this.props.onMomentumScrollEnd && this.props.onMomentumScrollEnd(e);
   };
 

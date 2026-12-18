@@ -16,14 +16,8 @@ import type VirtualizedList from '../VirtualizedList';
 type Context = Readonly<{
   cellKey: Nullable<string>;
   getScrollMetrics: () => {
-    contentLength: number;
-    dOffset: number;
-    dt: number;
     offset: number;
-    timestamp: number;
-    velocity: number;
     visibleLength: number;
-    zoomScale: number | undefined;
   };
   horizontal: Nullable<boolean>;
   getOutermostParentListRef: () => VirtualizedList;

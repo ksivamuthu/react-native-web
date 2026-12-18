@@ -9,18 +9,13 @@
 
 import Easing from '../../../../exports/Easing';
 import type { Nullable } from '../../../../types';
-import type { PlatformConfig } from '../AnimatedPlatformConfig';
-import { shouldUseNativeDriver } from '../NativeAnimatedHelper';
+import { warnIfUnsupportedDriver } from '../NativeAnimatedHelper';
 import type { RgbaValue } from '../nodes/AnimatedColor';
-import AnimatedColor from '../nodes/AnimatedColor';
-import AnimatedInterpolation from '../nodes/AnimatedInterpolation';
-import AnimatedValue from '../nodes/AnimatedValue';
-import AnimatedValueXY from '../nodes/AnimatedValueXY';
-import type {
-  AnimationConfig,
-  EndCallback,
-  NativeAnimationConfig
-} from './Animation';
+import type AnimatedColor from '../nodes/AnimatedColor';
+import type AnimatedInterpolation from '../nodes/AnimatedInterpolation';
+import type AnimatedValue from '../nodes/AnimatedValue';
+import type AnimatedValueXY from '../nodes/AnimatedValueXY';
+import type { AnimationConfig, EndCallback } from './Animation';
 import Animation from './Animation';
 
 export type TimingAnimationConfig = Readonly<
@@ -69,8 +64,6 @@ class TimingAnimation extends Animation {
   _onUpdate!: (value: number) => void;
   _animationFrame!: number;
   _timeout!: number;
-  _useNativeDriver: boolean;
-  _platformConfig: Nullable<PlatformConfig>;
 
   constructor(config: TimingAnimationConfigSingle) {
     super();
@@ -78,35 +71,13 @@ class TimingAnimation extends Animation {
     this._easing = config.easing ?? easeInOut();
     this._duration = config.duration ?? 500;
     this._delay = config.delay ?? 0;
-    this.__iterations = config.iterations ?? 1;
-    this._useNativeDriver = shouldUseNativeDriver(config);
-    this._platformConfig = config.platformConfig;
-    this.__isInteraction = config.isInteraction ?? !this._useNativeDriver;
-  }
-
-  __getNativeAnimationConfig(): NativeAnimationConfig {
-    const frameDuration = 1000.0 / 60.0;
-    const frames = [];
-    const numFrames = Math.round(this._duration / frameDuration);
-    for (let frame = 0; frame < numFrames; frame++) {
-      frames.push(this._easing(frame / numFrames));
-    }
-    frames.push(this._easing(1));
-    return {
-      type: 'frames',
-      frames,
-      toValue: this._toValue,
-      iterations: this.__iterations,
-      platformConfig: this._platformConfig
-    };
+    warnIfUnsupportedDriver(config);
   }
 
   start(
     fromValue: number,
     onUpdate: (value: number) => void,
-    onEnd: Nullable<EndCallback>,
-    previousAnimation: Nullable<Animation>,
-    animatedValue: AnimatedValue
+    onEnd: Nullable<EndCallback>
   ): void {
     this.__active = true;
     this._fromValue = fromValue;
@@ -114,21 +85,12 @@ class TimingAnimation extends Animation {
     this.__onEnd = onEnd;
 
     const start = () => {
-      // Animations that sometimes have 0 duration and sometimes do not
-      // still need to use the native driver when duration is 0 so as to
-      // not cause intermixed JS and native animations.
-      if (this._duration === 0 && !this._useNativeDriver) {
+      if (this._duration === 0) {
         this._onUpdate(this._toValue);
         this.__debouncedOnEnd({ finished: true });
       } else {
         this._startTime = Date.now();
-        if (this._useNativeDriver) {
-          this.__startNativeAnimation(animatedValue);
-        } else {
-          this._animationFrame = requestAnimationFrame(
-            this.onUpdate.bind(this)
-          );
-        }
+        this._animationFrame = requestAnimationFrame(this.onUpdate.bind(this));
       }
     };
     if (this._delay) {
@@ -141,13 +103,9 @@ class TimingAnimation extends Animation {
   onUpdate(): void {
     const now = Date.now();
     if (now >= this._startTime + this._duration) {
-      if (this._duration === 0) {
-        this._onUpdate(this._toValue);
-      } else {
-        this._onUpdate(
-          this._fromValue + this._easing(1) * (this._toValue - this._fromValue)
-        );
-      }
+      this._onUpdate(
+        this._fromValue + this._easing(1) * (this._toValue - this._fromValue)
+      );
       this.__debouncedOnEnd({ finished: true });
       return;
     }
@@ -163,7 +121,6 @@ class TimingAnimation extends Animation {
   }
 
   stop(): void {
-    super.stop();
     this.__active = false;
     clearTimeout(this._timeout);
     global.cancelAnimationFrame(this._animationFrame);

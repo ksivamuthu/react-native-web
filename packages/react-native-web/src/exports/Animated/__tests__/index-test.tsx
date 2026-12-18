@@ -29,6 +29,95 @@ function createMockAnimation() {
 }
 
 describe('Animated', () => {
+  test('uses nativeColor until setValue replaces it', () => {
+    const color = new Animated.Color('red');
+    color.nativeColor = 'blue';
+
+    const callback = vi.fn();
+    color.stopAnimation(callback);
+    expect(callback).toHaveBeenCalledWith('blue');
+
+    color.setValue('green');
+    expect(color.nativeColor).toBeNull();
+    expect(color.__getValue()).toBe('rgba(0, 128, 0, 1)');
+  });
+
+  describe('native driver on web', () => {
+    test('warns once and runs animations and events in JavaScript', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      try {
+        const value = new Animated.Value(0);
+        const onEnd = vi.fn();
+
+        AnimatedImplementation.timing(value, {
+          useNativeDriver: true,
+          toValue: 1,
+          duration: 0
+        }).start(onEnd);
+
+        expect(value.__getValue()).toBe(1);
+        expect(onEnd).toHaveBeenCalledWith({ finished: true });
+
+        const handler = Animated.event([{ nativeEvent: { x: value } }], {
+          useNativeDriver: true
+        });
+
+        assert(typeof handler === 'function');
+        handler({ nativeEvent: { x: 2 } });
+
+        expect(value.__getValue()).toBe(2);
+        expect(warn).toHaveBeenCalledOnce();
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringContaining('Falling back to JS-based animation')
+        );
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    test('keeps the native loop start path when requested', () => {
+      const animation = createMockAnimation();
+      animation._isUsingNativeDriver.mockReturnValue(true);
+      AnimatedImplementation.loop(animation, { iterations: 3 }).start();
+
+      expect(animation._startNativeLoop).toHaveBeenCalledWith(3);
+      expect(animation.start).not.toHaveBeenCalled();
+    });
+
+    test('fails when a value explicitly requires the native module', () => {
+      const value = new Animated.Value(0, { useNativeDriver: true });
+      expect(() => value.setValue(1)).toThrow(
+        'Native animated module is not available'
+      );
+      expect(value.__getValue()).toBe(1);
+
+      const color = new Animated.Color('red', { useNativeDriver: true });
+      expect(() => color.setValue('blue')).toThrow(
+        'Native animated module is not available'
+      );
+      expect(color.__getValue()).toBe('rgba(255, 0, 0, 1)');
+    });
+
+    test('validates mappings before trying to attach a native event', () => {
+      const value = new Animated.Value(0);
+
+      expect(() =>
+        Animated.attachNativeEvent(null, 'onScroll', [value])
+      ).toThrow('Native driven events only support animated values');
+
+      expect(() =>
+        Animated.attachNativeEvent(null, 'onScroll', [
+          { nativeEvent: { x: value } }
+        ])
+      ).toThrow('Native animated module is not available');
+
+      expect(() => value.setOffset(1)).toThrow(
+        'Native animated module is not available'
+      );
+    });
+  });
+
   describe('Interpolation', () => {
     describe('color value', () => {
       test.each([[['#1E1E1E', '#1E1E1F']], [[0x1e1e1e, 0x1e1e1f]]])(

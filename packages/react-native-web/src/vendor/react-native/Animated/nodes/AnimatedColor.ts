@@ -10,15 +10,10 @@
 import normalizeColor from '@react-native/normalize-colors';
 
 import type { Nullable } from '../../../../types';
-import type { PlatformConfig } from '../AnimatedPlatformConfig';
-import NativeAnimatedHelper from '../NativeAnimatedHelper';
 import AnimatedValue from './AnimatedValue';
 import AnimatedWithChildren from './AnimatedWithChildren';
 
 type ColorValue = string | number;
-type NativeColorValue = ColorValue;
-type ProcessedColorValue = number;
-
 export type AnimatedColorConfig = Readonly<{
   useNativeDriver: boolean;
 }>;
@@ -41,20 +36,12 @@ type RgbaAnimatedValue = {
 
 export type InputValue = Nullable<RgbaValue | RgbaAnimatedValue | ColorValue>;
 
-const NativeAnimatedAPI = NativeAnimatedHelper.API;
-
 const defaultColor: RgbaValue = { r: 0, g: 0, b: 0, a: 1.0 };
 let _uniqueId = 1;
 
-const processColorObject = (
-  color: NativeColorValue
-): Nullable<NativeColorValue> => {
-  return color;
-};
-
 function processColor(
   color?: Nullable<ColorValue | RgbaValue>
-): Nullable<RgbaValue | NativeColorValue> {
+): Nullable<RgbaValue> {
   if (color === undefined || color === null) {
     return null;
   }
@@ -63,27 +50,17 @@ function processColor(
     return color;
   }
 
-  let normalizedColor: Nullable<ProcessedColorValue> = normalizeColor(color);
-  if (normalizedColor === undefined || normalizedColor === null) {
+  const normalizedColor = normalizeColor(color);
+  if (normalizedColor == null) {
     return null;
   }
 
-  if (typeof normalizedColor === 'object') {
-    const processedColorObj: Nullable<NativeColorValue> =
-      processColorObject(normalizedColor);
-    if (processedColorObj != null) {
-      return processedColorObj;
-    }
-  } else if (typeof normalizedColor === 'number') {
-    const r: number = (normalizedColor & 0xff000000) >>> 24;
-    const g: number = (normalizedColor & 0x00ff0000) >>> 16;
-    const b: number = (normalizedColor & 0x0000ff00) >>> 8;
-    const a: number = (normalizedColor & 0x000000ff) / 255;
+  const r = (normalizedColor & 0xff000000) >>> 24;
+  const g = (normalizedColor & 0x00ff0000) >>> 16;
+  const b = (normalizedColor & 0x0000ff00) >>> 8;
+  const a = (normalizedColor & 0x000000ff) / 255;
 
-    return { r, g, b, a };
-  }
-
-  return null;
+  return { r, g, b, a };
 }
 
 type RgbaLike = {
@@ -129,13 +106,13 @@ export default class AnimatedColor extends AnimatedWithChildren {
   g: AnimatedValue;
   b: AnimatedValue;
   a: AnimatedValue;
-  nativeColor: Nullable<NativeColorValue>;
+  nativeColor: Nullable<ColorValue>;
   _listeners: Record<string, { r: string; g: string; b: string; a: string }> =
     {};
 
   constructor(valueIn?: InputValue, config?: AnimatedColorConfig) {
     super();
-    let value: RgbaValue | RgbaAnimatedValue | ColorValue =
+    const value: RgbaValue | RgbaAnimatedValue | ColorValue =
       valueIn ?? defaultColor;
     if (isRgbaAnimatedValue(value)) {
       const rgbaAnimatedValue: RgbaAnimatedValue = value;
@@ -144,15 +121,7 @@ export default class AnimatedColor extends AnimatedWithChildren {
       this.b = rgbaAnimatedValue.b;
       this.a = rgbaAnimatedValue.a;
     } else {
-      const processedColor: RgbaValue | NativeColorValue =
-        processColor(value) ?? defaultColor;
-      let initColor: RgbaValue = defaultColor;
-      if (isRgbaValue(processedColor)) {
-        initColor = processedColor;
-      } else {
-        this.nativeColor = processedColor;
-      }
-
+      const initColor = processColor(value) ?? defaultColor;
       this.r = new AnimatedValue(initColor.r);
       this.g = new AnimatedValue(initColor.g);
       this.b = new AnimatedValue(initColor.b);
@@ -168,41 +137,17 @@ export default class AnimatedColor extends AnimatedWithChildren {
    * and update all the bound properties.
    */
   setValue(value: RgbaValue | ColorValue): void {
-    let shouldUpdateNodeConfig = false;
     if (this.__isNative) {
-      const nativeTag = this.__getNativeTag();
-      NativeAnimatedAPI.setWaitingForIdentifier(nativeTag.toString());
+      this.__getNativeTag();
     }
 
-    const processedColor: RgbaValue | NativeColorValue =
-      processColor(value) ?? defaultColor;
-    if (isRgbaValue(processedColor)) {
-      const rgbaValue: RgbaValue = processedColor;
-      this.r.setValue(rgbaValue.r);
-      this.g.setValue(rgbaValue.g);
-      this.b.setValue(rgbaValue.b);
-      this.a.setValue(rgbaValue.a);
-      if (this.nativeColor != null) {
-        this.nativeColor = null;
-        shouldUpdateNodeConfig = true;
-      }
-    } else {
-      const nativeColor: NativeColorValue = processedColor;
-      if (this.nativeColor !== nativeColor) {
-        this.nativeColor = nativeColor;
-        shouldUpdateNodeConfig = true;
-      }
-    }
-
-    if (this.__isNative) {
-      const nativeTag = this.__getNativeTag();
-      if (shouldUpdateNodeConfig) {
-        NativeAnimatedAPI.updateAnimatedNodeConfig(
-          nativeTag,
-          this.__getNativeConfig()
-        );
-      }
-      NativeAnimatedAPI.unsetWaitingForIdentifier(nativeTag.toString());
+    const rgbaValue = processColor(value) ?? defaultColor;
+    this.r.setValue(rgbaValue.r);
+    this.g.setValue(rgbaValue.g);
+    this.b.setValue(rgbaValue.b);
+    this.a.setValue(rgbaValue.a);
+    if (this.nativeColor != null) {
+      this.nativeColor = null;
     }
   }
 
@@ -249,7 +194,7 @@ export default class AnimatedColor extends AnimatedWithChildren {
    */
   addListener(callback: ColorListenerCallback): string {
     const id = String(_uniqueId++);
-    const jointCallback = ({ value: number }: { value: number }) => {
+    const jointCallback = () => {
       callback(this.__getValue());
     };
     this._listeners[id] = {
@@ -311,9 +256,8 @@ export default class AnimatedColor extends AnimatedWithChildren {
   __getValue(): ColorValue {
     if (this.nativeColor != null) {
       return this.nativeColor;
-    } else {
-      return `rgba(${this.r.__getValue()}, ${this.g.__getValue()}, ${this.b.__getValue()}, ${this.a.__getValue()})`;
     }
+    return `rgba(${this.r.__getValue()}, ${this.g.__getValue()}, ${this.b.__getValue()}, ${this.a.__getValue()})`;
   }
 
   __attach(): void {
@@ -321,7 +265,6 @@ export default class AnimatedColor extends AnimatedWithChildren {
     this.g.__addChild(this);
     this.b.__addChild(this);
     this.a.__addChild(this);
-    super.__attach();
   }
 
   __detach(): void {
@@ -329,25 +272,13 @@ export default class AnimatedColor extends AnimatedWithChildren {
     this.g.__removeChild(this);
     this.b.__removeChild(this);
     this.a.__removeChild(this);
-    super.__detach();
   }
 
-  __makeNative(platformConfig?: Nullable<PlatformConfig>) {
-    this.r.__makeNative(platformConfig);
-    this.g.__makeNative(platformConfig);
-    this.b.__makeNative(platformConfig);
-    this.a.__makeNative(platformConfig);
-    super.__makeNative(platformConfig);
-  }
-
-  __getNativeConfig(): Record<string, unknown> {
-    return {
-      type: 'color',
-      r: this.r.__getNativeTag(),
-      g: this.g.__getNativeTag(),
-      b: this.b.__getNativeTag(),
-      a: this.a.__getNativeTag(),
-      nativeColor: this.nativeColor
-    };
+  __makeNative() {
+    this.r.__makeNative();
+    this.g.__makeNative();
+    this.b.__makeNative();
+    this.a.__makeNative();
+    super.__makeNative();
   }
 }

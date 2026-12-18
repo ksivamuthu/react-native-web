@@ -7,11 +7,7 @@
  * @format
  */
 
-import invariant from 'invariant';
-
-import type { Nullable } from '../../../../types';
 import { AnimatedEvent } from '../AnimatedEvent';
-import NativeAnimatedHelper from '../NativeAnimatedHelper';
 import AnimatedNode from './AnimatedNode';
 import AnimatedStyle from './AnimatedStyle';
 
@@ -51,17 +47,6 @@ class AnimatedProps extends AnimatedNode {
     return props;
   }
 
-  __getAnimatedValue(): Record<string, unknown> {
-    const props: Record<string, unknown> = {};
-    for (const key in this._props) {
-      const value = this._props[key];
-      if (value instanceof AnimatedNode) {
-        props[key] = value.__getAnimatedValue();
-      }
-    }
-    return props;
-  }
-
   __attach(): void {
     for (const key in this._props) {
       const value = this._props[key];
@@ -73,7 +58,7 @@ class AnimatedProps extends AnimatedNode {
 
   __detach(): void {
     if (this.__isNative && this._animatedView) {
-      this.__disconnectAnimatedView();
+      this.__getNativeTag();
     }
     this._animatedView = null;
     for (const key in this._props) {
@@ -82,7 +67,6 @@ class AnimatedProps extends AnimatedNode {
         value.__removeChild(this);
       }
     }
-    super.__detach();
   }
 
   update(): void {
@@ -99,7 +83,7 @@ class AnimatedProps extends AnimatedNode {
         }
       }
       if (this._animatedView) {
-        this.__connectAnimatedView();
+        this.__getNativeTag();
       }
     }
   }
@@ -110,59 +94,8 @@ class AnimatedProps extends AnimatedNode {
     }
     this._animatedView = animatedView;
     if (this.__isNative) {
-      this.__connectAnimatedView();
+      this.__getNativeTag();
     }
-  }
-
-  __connectAnimatedView(): void {
-    invariant(this.__isNative, 'Expected node to be marked as "native"');
-    const nativeViewTag = this._animatedView as Nullable<number>;
-    invariant(
-      nativeViewTag != null,
-      'Unable to locate attached view in the native tree'
-    );
-    NativeAnimatedHelper.API.connectAnimatedNodeToView(
-      this.__getNativeTag(),
-      nativeViewTag
-    );
-  }
-
-  __disconnectAnimatedView(): void {
-    invariant(this.__isNative, 'Expected node to be marked as "native"');
-    const nativeViewTag = this._animatedView as Nullable<number>;
-    invariant(
-      nativeViewTag != null,
-      'Unable to locate attached view in the native tree'
-    );
-    NativeAnimatedHelper.API.disconnectAnimatedNodeFromView(
-      this.__getNativeTag(),
-      nativeViewTag
-    );
-  }
-
-  __restoreDefaultValues(): void {
-    // When using the native driver, view properties need to be restored to
-    // their default values manually since react no longer tracks them. This
-    // is needed to handle cases where a prop driven by native animated is removed
-    // after having been changed natively by an animation.
-    if (this.__isNative) {
-      NativeAnimatedHelper.API.restoreDefaultValues(this.__getNativeTag());
-    }
-  }
-
-  __getNativeConfig(): Record<string, unknown> {
-    const propsConfig: Record<string, unknown> = {};
-    for (const propKey in this._props) {
-      const value = this._props[propKey];
-      if (value instanceof AnimatedNode) {
-        value.__makeNative();
-        propsConfig[propKey] = value.__getNativeTag();
-      }
-    }
-    return {
-      type: 'props',
-      props: propsConfig
-    };
   }
 }
 

@@ -15,12 +15,9 @@ import type {
 } from '../animations/Animation';
 import type SpringAnimation from '../animations/SpringAnimation';
 import type TimingAnimation from '../animations/TimingAnimation';
-import {
-  generateNewAnimationId,
-  shouldUseNativeDriver
-} from '../NativeAnimatedHelper';
+import { warnIfUnsupportedDriver } from '../NativeAnimatedHelper';
 import AnimatedNode from './AnimatedNode';
-import AnimatedValue from './AnimatedValue';
+import type AnimatedValue from './AnimatedValue';
 
 type TrackingAnimationConfig = Readonly<
   AnimationConfig & { toValue: AnimatedNode }
@@ -36,7 +33,6 @@ class AnimatedTracking extends AnimatedNode {
   _callback: Nullable<EndCallback>;
   _animationConfig: TrackingAnimationConfig;
   _animationClass: TrackingAnimationClass;
-  _useNativeDriver: boolean;
 
   constructor(
     value: AnimatedValue,
@@ -50,7 +46,7 @@ class AnimatedTracking extends AnimatedNode {
     this._parent = parent;
     this._animationClass = animationClass as TrackingAnimationClass;
     this._animationConfig = animationConfig;
-    this._useNativeDriver = shouldUseNativeDriver(animationConfig);
+    warnIfUnsupportedDriver(animationConfig);
     this._callback = callback;
     this.__attach();
   }
@@ -68,19 +64,10 @@ class AnimatedTracking extends AnimatedNode {
 
   __attach(): void {
     this._parent.__addChild(this);
-    if (this._useNativeDriver) {
-      // when the tracking starts we need to convert this node to a "native node"
-      // so that the parent node will be made "native" too. This is necessary as
-      // if we don't do this `update` method will get called. At that point it
-      // may be too late as it would mean the JS driver has already started
-      // updating node values
-      this.__makeNative();
-    }
   }
 
   __detach(): void {
     this._parent.__removeChild(this);
-    super.__detach();
   }
 
   update(): void {
@@ -91,22 +78,6 @@ class AnimatedTracking extends AnimatedNode {
       }),
       this._callback
     );
-  }
-
-  __getNativeConfig(): Record<string, unknown> {
-    const animation = new this._animationClass({
-      ...this._animationConfig,
-      // remove toValue from the config as it's a ref to Animated.Value
-      toValue: undefined
-    });
-    const animationConfig = animation.__getNativeAnimationConfig();
-    return {
-      type: 'tracking',
-      animationId: generateNewAnimationId(),
-      animationConfig,
-      toValue: this._parent.__getNativeTag(),
-      value: this._value.__getNativeTag()
-    };
   }
 }
 

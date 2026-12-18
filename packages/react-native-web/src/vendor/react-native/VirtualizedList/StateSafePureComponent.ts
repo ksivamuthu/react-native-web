@@ -44,15 +44,11 @@ export default class StateSafePureComponent<
     if (typeof partialState === 'function') {
       super.setState((state, props) => {
         this._inAsyncStateUpdate = true;
-        let ret;
         try {
-          ret = partialState(state, props);
-        } catch (err) {
-          throw err;
+          return partialState(state, props);
         } finally {
           this._inAsyncStateUpdate = false;
         }
-        return ret;
       }, callback);
     } else {
       super.setState(partialState, callback);

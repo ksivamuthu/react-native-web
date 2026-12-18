@@ -7,8 +7,6 @@
  * @format
  */
 
-import type { Nullable } from '../../../../types';
-import type { PlatformConfig } from '../AnimatedPlatformConfig';
 import type { InterpolationConfigType } from './AnimatedInterpolation';
 import AnimatedInterpolation from './AnimatedInterpolation';
 import type { AnimatedNumericNode } from './AnimatedNode';
@@ -28,10 +26,10 @@ class AnimatedSubtraction extends AnimatedWithChildren {
     this._b = typeof b === 'number' ? new AnimatedValue(b) : b;
   }
 
-  __makeNative(platformConfig?: Nullable<PlatformConfig>) {
-    this._a.__makeNative(platformConfig);
-    this._b.__makeNative(platformConfig);
-    super.__makeNative(platformConfig);
+  __makeNative() {
+    this._a.__makeNative();
+    this._b.__makeNative();
+    super.__makeNative();
   }
 
   __getValue(): number {
@@ -52,14 +50,6 @@ class AnimatedSubtraction extends AnimatedWithChildren {
   __detach(): void {
     this._a.__removeChild(this);
     this._b.__removeChild(this);
-    super.__detach();
-  }
-
-  __getNativeConfig(): Record<string, unknown> {
-    return {
-      type: 'subtraction',
-      input: [this._a.__getNativeTag(), this._b.__getNativeTag()]
-    };
   }
 }
 

@@ -10,7 +10,6 @@
 import type { ReactElement, ReactNode } from 'react';
 import { PureComponent } from 'react';
 
-import Platform from '../../../exports/Platform';
 import type { Nullable } from '../../../types';
 import type { ScrollableNode, Separators } from '../VirtualizedList';
 import type {
@@ -220,8 +219,7 @@ export default class SectionList<
       stickySectionHeadersEnabled: _stickySectionHeadersEnabled,
       ...restProps
     } = this.props;
-    const stickySectionHeadersEnabled =
-      _stickySectionHeadersEnabled ?? Platform.OS === 'ios';
+    const stickySectionHeadersEnabled = _stickySectionHeadersEnabled ?? false;
     return (
       <VirtualizedSectionList
         {...restProps}

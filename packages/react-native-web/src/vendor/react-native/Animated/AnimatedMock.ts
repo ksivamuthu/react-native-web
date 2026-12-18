@@ -8,7 +8,6 @@
  */
 
 import { AnimatedEvent, attachNativeEvent } from './AnimatedEvent';
-import type { Numeric as AnimatedNumeric } from './AnimatedImplementation';
 import AnimatedImplementation from './AnimatedImplementation';
 import type { EndCallback, EndResult } from './animations/Animation';
 import type { DecayAnimationConfig } from './animations/DecayAnimation';
@@ -159,8 +158,6 @@ const loop = function (
 ): CompositeAnimation {
   return emptyAnimation;
 };
-
-export type { AnimatedNumeric as Numeric };
 
 export default {
   Value: AnimatedValue,

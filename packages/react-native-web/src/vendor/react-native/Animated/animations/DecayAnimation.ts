@@ -8,8 +8,7 @@
  */
 
 import type { Nullable } from '../../../../types';
-import { shouldUseNativeDriver } from '../NativeAnimatedHelper';
-import type AnimatedValue from '../nodes/AnimatedValue';
+import { warnIfUnsupportedDriver } from '../NativeAnimatedHelper';
 import type { AnimationConfig, EndCallback } from './Animation';
 import Animation from './Animation';
 
@@ -36,37 +35,18 @@ class DecayAnimation extends Animation {
   _velocity: number;
   _onUpdate!: (value: number) => void;
   _animationFrame!: number;
-  _useNativeDriver: boolean;
 
   constructor(config: DecayAnimationConfigSingle) {
     super();
     this._deceleration = config.deceleration ?? 0.998;
     this._velocity = config.velocity;
-    this._useNativeDriver = shouldUseNativeDriver(config);
-    this.__isInteraction = config.isInteraction ?? !this._useNativeDriver;
-    this.__iterations = config.iterations ?? 1;
-  }
-
-  __getNativeAnimationConfig(): {
-    deceleration: number;
-    iterations: number;
-    type: string;
-    velocity: number;
-  } {
-    return {
-      type: 'decay',
-      deceleration: this._deceleration,
-      velocity: this._velocity,
-      iterations: this.__iterations
-    };
+    warnIfUnsupportedDriver(config);
   }
 
   start(
     fromValue: number,
     onUpdate: (value: number) => void,
-    onEnd: Nullable<EndCallback>,
-    previousAnimation: Nullable<Animation>,
-    animatedValue: AnimatedValue
+    onEnd: Nullable<EndCallback>
   ): void {
     this.__active = true;
     this._lastValue = fromValue;
@@ -74,11 +54,7 @@ class DecayAnimation extends Animation {
     this._onUpdate = onUpdate;
     this.__onEnd = onEnd;
     this._startTime = Date.now();
-    if (this._useNativeDriver) {
-      this.__startNativeAnimation(animatedValue);
-    } else {
-      this._animationFrame = requestAnimationFrame(this.onUpdate.bind(this));
-    }
+    this._animationFrame = requestAnimationFrame(this.onUpdate.bind(this));
   }
 
   onUpdate(): void {
@@ -103,7 +79,6 @@ class DecayAnimation extends Animation {
   }
 
   stop(): void {
-    super.stop();
     this.__active = false;
     global.cancelAnimationFrame(this._animationFrame);
     this.__debouncedOnEnd({ finished: false });

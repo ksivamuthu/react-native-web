@@ -7,8 +7,6 @@
  * @format
  */
 
-import type { Nullable } from '../../../../types';
-import NativeAnimatedHelper from '../NativeAnimatedHelper';
 import AnimatedNode from './AnimatedNode';
 import AnimatedWithChildren from './AnimatedWithChildren';
 
@@ -49,22 +47,6 @@ class AnimatedTransform extends AnimatedWithChildren {
     });
   }
 
-  __getAnimatedValue(): ReadonlyArray<Record<string, unknown>> {
-    return this._transforms.map((transform) => {
-      const result: Record<string, unknown> = {};
-      for (const key in transform) {
-        const value = transform[key];
-        if (value instanceof AnimatedNode) {
-          result[key] = value.__getAnimatedValue();
-        } else {
-          // All transform components needed to recompose matrix
-          result[key] = value;
-        }
-      }
-      return result;
-    });
-  }
-
   __attach(): void {
     this._transforms.forEach((transform) => {
       for (const key in transform) {
@@ -85,39 +67,6 @@ class AnimatedTransform extends AnimatedWithChildren {
         }
       }
     });
-    super.__detach();
-  }
-
-  __getNativeConfig(): Record<string, unknown> {
-    const transConfigs: Array<
-      | { type: 'animated'; property: string; nodeTag: Nullable<number> }
-      | { type: 'static'; property: string; value: number | string }
-    > = [];
-
-    this._transforms.forEach((transform) => {
-      for (const key in transform) {
-        const value = transform[key];
-        if (value instanceof AnimatedNode) {
-          transConfigs.push({
-            type: 'animated',
-            property: key,
-            nodeTag: value.__getNativeTag()
-          });
-        } else {
-          transConfigs.push({
-            type: 'static',
-            property: key,
-            value: NativeAnimatedHelper.transformDataType(value!)
-          });
-        }
-      }
-    });
-
-    NativeAnimatedHelper.validateTransform(transConfigs);
-    return {
-      type: 'transform',
-      transforms: transConfigs
-    };
   }
 }
 

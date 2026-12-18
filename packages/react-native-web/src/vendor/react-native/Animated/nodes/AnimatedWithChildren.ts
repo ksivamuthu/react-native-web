@@ -7,9 +7,6 @@
  * @format
  */
 
-import type { Nullable } from '../../../../types';
-import type { PlatformConfig } from '../AnimatedPlatformConfig';
-import NativeAnimatedHelper from '../NativeAnimatedHelper';
 import AnimatedNode from './AnimatedNode';
 
 class AnimatedWithChildren extends AnimatedNode {
@@ -20,18 +17,17 @@ class AnimatedWithChildren extends AnimatedNode {
     this._children = [];
   }
 
-  __makeNative(platformConfig?: Nullable<PlatformConfig>) {
+  __makeNative() {
     if (!this.__isNative) {
       this.__isNative = true;
-      for (const child of this._children) {
-        child.__makeNative(platformConfig);
-        NativeAnimatedHelper.API.connectAnimatedNodes(
-          this.__getNativeTag(),
-          child.__getNativeTag()
-        );
+      // Connecting the first child already requires the missing native module.
+      const child = this._children[0];
+      if (child) {
+        child.__makeNative();
+        this.__getNativeTag();
       }
     }
-    super.__makeNative(platformConfig);
+    super.__makeNative();
   }
 
   __addChild(child: AnimatedNode): void {
@@ -41,11 +37,8 @@ class AnimatedWithChildren extends AnimatedNode {
     this._children.push(child);
     if (this.__isNative) {
       // Only accept "native" animated nodes as children
-      child.__makeNative(this.__getPlatformConfig());
-      NativeAnimatedHelper.API.connectAnimatedNodes(
-        this.__getNativeTag(),
-        child.__getNativeTag()
-      );
+      child.__makeNative();
+      this.__getNativeTag();
     }
   }
 
@@ -56,10 +49,7 @@ class AnimatedWithChildren extends AnimatedNode {
       return;
     }
     if (this.__isNative && child.__isNative) {
-      NativeAnimatedHelper.API.disconnectAnimatedNodes(
-        this.__getNativeTag(),
-        child.__getNativeTag()
-      );
+      this.__getNativeTag();
     }
     this._children.splice(index, 1);
     if (this._children.length === 0) {

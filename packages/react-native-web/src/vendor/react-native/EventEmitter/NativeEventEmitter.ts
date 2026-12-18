@@ -9,7 +9,6 @@
 
 import invariant from 'invariant';
 
-import Platform from '../../../exports/Platform';
 import type { Nullable } from '../../../types';
 import type {
   EventSubscription,
@@ -24,37 +23,17 @@ interface NativeModule {
 
 export type { EventSubscription };
 
-/**
- * `NativeEventEmitter` is intended for use by Native Modules to emit events to
- * JavaScript listeners. If a `NativeModule` is supplied to the constructor, it
- * will be notified (via `addListener` and `removeListeners`) when the listener
- * count changes to manage "native memory".
- *
- * Currently, all native events are fired via a global `RCTDeviceEventEmitter`.
- * This means event names must be globally unique, and it means that call sites
- * can theoretically listen to `RCTDeviceEventEmitter` (although discouraged).
- */
+/** Web events share the global RCTDeviceEventEmitter. */
 export default class NativeEventEmitter<
   TEventToArgsMap extends Readonly<Record<string, Array<unknown>>>
 > implements IEventEmitter<TEventToArgsMap> {
-  _nativeModule: Nullable<NativeModule>;
-
-  constructor(nativeModule: Nullable<NativeModule>) {
-    if (Platform.OS === 'ios') {
-      invariant(
-        nativeModule != null,
-        '`new NativeEventEmitter()` requires a non-null argument.'
-      );
-      this._nativeModule = nativeModule;
-    }
-  }
+  constructor(_nativeModule: Nullable<NativeModule>) {}
 
   addListener<TEvent extends keyof TEventToArgsMap & string>(
     eventType: TEvent,
     listener: (...args: TEventToArgsMap[TEvent]) => unknown,
     context?: unknown
   ): EventSubscription {
-    this._nativeModule?.addListener(eventType);
     let subscription: Nullable<EventSubscription> =
       RCTDeviceEventEmitter.addListener(
         eventType,
@@ -66,7 +45,6 @@ export default class NativeEventEmitter<
       remove: () => {
         const currentSubscription = subscription;
         if (currentSubscription != null) {
-          this._nativeModule?.removeListeners(1);
           currentSubscription.remove();
           subscription = null;
         }
@@ -90,7 +68,6 @@ export default class NativeEventEmitter<
       eventType != null,
       '`NativeEventEmitter.removeAllListener()` requires a non-null argument.'
     );
-    this._nativeModule?.removeListeners(this.listenerCount(eventType));
     RCTDeviceEventEmitter.removeAllListeners(eventType);
   }
 
