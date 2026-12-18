@@ -34,7 +34,7 @@ class Linking {
   }
 
   listenerCount(type: string): number {
-    return this.listeners.listenerCount(type) ?? 0;
+    return this.listeners.listenerCount(type);
   }
 
   removeAllListeners(type?: string) {

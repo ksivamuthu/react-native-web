@@ -3,12 +3,12 @@
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
- *
- * @format
  */
 
 import { AnimatedEvent, attachNativeEvent } from './AnimatedEvent';
-import AnimatedImplementation from './AnimatedImplementation';
+import AnimatedImplementation, {
+  type CompositeAnimation
+} from './AnimatedImplementation';
 import type { EndCallback, EndResult } from './animations/Animation';
 import type { DecayAnimationConfig } from './animations/DecayAnimation';
 import type { SpringAnimationConfig } from './animations/SpringAnimation';
@@ -19,6 +19,8 @@ import AnimatedInterpolation from './nodes/AnimatedInterpolation';
 import AnimatedNode from './nodes/AnimatedNode';
 import AnimatedValue from './nodes/AnimatedValue';
 import AnimatedValueXY from './nodes/AnimatedValueXY';
+
+export type { CompositeAnimation };
 
 /**
  * Animations are a source of flakiness in snapshot testing. This mock replaces
@@ -54,14 +56,6 @@ function mockAnimationStart(
     start(guardedCallback);
   };
 }
-
-export type CompositeAnimation = {
-  start: (callback?: EndCallback) => void;
-  stop: () => void;
-  reset: () => void;
-  _startNativeLoop: (iterations?: number) => void;
-  _isUsingNativeDriver: () => boolean;
-};
 
 const emptyAnimation = {
   start: () => {},

@@ -3,8 +3,6 @@
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
- *
- * @format
  */
 
 'use client';
@@ -487,7 +485,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
 
   context!: ContextType<typeof VirtualizedListContext>;
 
-  // REACT-NATIVE-WEB patch to preserve during future RN merges: Support inverted wheel scroller.
   invertedWheelEventHandler: (ev: InvertedWheelEvent) => void;
 
   constructor(props: Props) {
@@ -523,7 +520,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
       renderMask: VirtualizedList._createRenderMask(props, initialRenderRegion)
     };
 
-    // REACT-NATIVE-WEB patch to preserve during future RN merges: Support inverted wheel scroller.
     // For issue https://github.com/react/react-native-web/issues/995
     this.invertedWheelEventHandler = (ev: InvertedWheelEvent) => {
       if (this.props.scrollEnabled === false) {
@@ -628,7 +624,7 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
 
     if (process.env.NODE_ENV !== 'production' && !this._hasWarned.flexWrap) {
       const flatStyles = StyleSheet.flatten(this.props.contentContainerStyle);
-      if (flatStyles != null && flatStyles.flexWrap === 'wrap') {
+      if (flatStyles.flexWrap === 'wrap') {
         console.warn(
           '`flexWrap: `wrap`` is not supported with the `VirtualizedList` components.' +
             'Consider using `numColumns` with `FlatList` instead.'
@@ -828,7 +824,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
       });
     }
 
-    // REACT-NATIVE-WEB patch to preserve during future RN merges: Support inverted wheel scroller.
     this.setupWebWheelHandler();
   }
 
@@ -841,11 +836,9 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
       tuple.viewabilityHelper.dispose();
     });
 
-    // REACT-NATIVE-WEB patch to preserve during future RN merges: Support inverted wheel scroller.
     this.teardownWebWheelHandler();
   }
 
-  // REACT-NATIVE-WEB patch to preserve during future RN merges: Support inverted wheel scroller.
   setupWebWheelHandler() {
     if (this._scrollRef && this._scrollRef.getScrollableNode) {
       this._scrollRef
@@ -861,7 +854,6 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
     }
   }
 
-  // REACT-NATIVE-WEB patch to preserve during future RN merges: Support inverted wheel scroller.
   teardownWebWheelHandler() {
     if (this._scrollRef && this._scrollRef.getScrollableNode) {
       this._scrollRef

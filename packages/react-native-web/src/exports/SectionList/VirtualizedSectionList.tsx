@@ -3,8 +3,6 @@
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
- *
- * @format
  */
 
 import invariant from 'invariant';
@@ -131,8 +129,6 @@ export type ScrollToLocationParamsType = {
   viewPosition?: number;
 };
 
-type State = { childProps: VirtualizedListProps };
-
 /**
  * Right now this just flattens everything into one list and uses VirtualizedList under the
  * hood. The only operation that might not scale well is concatting the data arrays of all the
@@ -140,7 +136,7 @@ type State = { childProps: VirtualizedListProps };
  */
 class VirtualizedSectionList<
   SectionT extends SectionBase<Item>
-> extends PureComponent<Props<SectionT>, State> {
+> extends PureComponent<Props<SectionT>> {
   scrollToLocation(params: ScrollToLocationParamsType) {
     let index = params.itemIndex + 1;
     for (let i = 0; i < params.sectionIndex; i++) {
