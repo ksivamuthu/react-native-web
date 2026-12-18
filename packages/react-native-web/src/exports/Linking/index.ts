@@ -1,6 +1,5 @@
 /**
  * Copyright (c) Nicolas Gallagher.
- * Copyright (c) Meta Platforms, Inc. and affiliates.
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
@@ -10,6 +9,10 @@ import invariant from 'invariant';
 import type * as RN from 'react-native';
 
 import canUseDOM from '../../modules/canUseDom';
+import EventEmitter, {
+  type IEventEmitter,
+  type UntypedEvents
+} from '../../modules/EventEmitter';
 
 const initialURL = canUseDOM ? window.location.href : '';
 
@@ -17,24 +20,12 @@ type Listener = (...args: ReadonlyArray<unknown>) => unknown;
 type LinkingTarget = '_blank' | '_self' | '_parent' | '_top';
 
 class Linking {
-  // Wrap each listener in an object so the same function can be registered twice
-  _listeners: Record<string, Set<{ listener: Listener }>> = {};
+  private listeners: IEventEmitter<UntypedEvents> =
+    new EventEmitter<UntypedEvents>();
 
   addListener(type: string, listener: Listener): RN.EventSubscription {
-    const listeners = this._listeners;
-    const entry = { listener };
-
-    if (listeners[type] == null) {
-      listeners[type] = new Set();
-    }
-
-    listeners[type].add(entry);
-
-    return {
-      remove() {
-        listeners[type]?.delete(entry);
-      }
-    };
+    const { remove } = this.listeners.addListener(type, listener);
+    return { remove };
   }
 
   addEventListener(type: string, listener: Listener): RN.EventSubscription {
@@ -42,16 +33,11 @@ class Linking {
   }
 
   emit(type: string, ...args: ReadonlyArray<unknown>): void {
-    const listeners = this._listeners[type];
-
-    if (listeners != null) {
-      // Copy so mutations during emit do not change this invocation
-      [...listeners].forEach(({ listener }) => listener(...args));
-    }
+    this.listeners.emit(type, ...args);
   }
 
   listenerCount(type: string): number {
-    return this._listeners[type]?.size ?? 0;
+    return this.listeners.listenerCount(type) ?? 0;
   }
 
   removeAllListeners(type?: string) {
@@ -60,7 +46,7 @@ class Linking {
       '`NativeEventEmitter.removeAllListener()` requires a non-null argument.'
     );
 
-    this._listeners[type]?.clear();
+    this.listeners.removeAllListeners(type);
   }
 
   canOpenURL(): Promise<boolean> {

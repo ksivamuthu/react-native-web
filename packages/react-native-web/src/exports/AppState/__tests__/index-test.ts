@@ -5,24 +5,27 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import AppState from '..';
 
 describe('apis/AppState', () => {
-  const handler = () => {};
-
   describe('addEventListener', () => {
     test('throws if the provided "eventType" is not supported', () => {
-      expect(() => AppState.addEventListener('foo', handler)).toThrow();
-      expect(() =>
-        AppState.addEventListener('change', handler).remove()
-      ).not.toThrow();
+      expect(() => AppState.addEventListener('foo', vi.fn())).toThrow();
     });
 
-    test('returns remove subscription', () => {
-      const subscription = AppState.addEventListener('change', handler);
-      expect(() => subscription.remove()).not.toThrow();
+    test('reports visibility changes until the subscription is removed', () => {
+      const listener = vi.fn();
+      const subscription = AppState.addEventListener('change', listener);
+
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(listener).toHaveBeenCalledExactlyOnceWith(AppState.currentState);
+
+      subscription.remove();
+
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(listener).toHaveBeenCalledOnce();
     });
   });
 });
