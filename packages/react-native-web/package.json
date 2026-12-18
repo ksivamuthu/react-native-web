@@ -16,6 +16,7 @@
   },
   "files": [
     "dist",
+    "exports.json",
     "types",
     "!**/__tests__"
   ],
@@ -34,6 +35,7 @@
     "./asset-registry": "./dist/exports/AssetRegistry/index.js",
     "./dist/*.js": "./dist/*.js",
     "./dist/*": "./dist/*/index.js",
+    "./exports.json": "./exports.json",
     "./package.json": "./package.json"
   },
   "publishConfig": {
