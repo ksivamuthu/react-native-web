@@ -102,7 +102,9 @@ const _combineCallbacks = function (
 ) {
   if (callback && config.onComplete) {
     return (...args: [EndResult]) => {
-      if (config.onComplete) config.onComplete(...args);
+      if (config.onComplete) {
+        config.onComplete(...args);
+      }
       callback(...args);
     };
   } else {
@@ -324,7 +326,9 @@ const sequence = function (
     start: function (callback?: EndCallback) {
       const onComplete = function (result: EndResult) {
         if (!result.finished) {
-          if (callback) callback(result);
+          if (callback) {
+            callback(result);
+          }
           return;
         }
 
@@ -333,7 +337,9 @@ const sequence = function (
         if (current === animations.length) {
           // if the start is called, even without a reset, it should start from the beginning
           current = 0;
-          if (callback) callback(result);
+          if (callback) {
+            callback(result);
+          }
           return;
         }
 
@@ -341,7 +347,9 @@ const sequence = function (
       };
 
       if (animations.length === 0) {
-        if (callback) callback({ finished: true });
+        if (callback) {
+          callback({ finished: true });
+        }
       } else {
         animations[current]!.start(onComplete);
       }
@@ -392,7 +400,9 @@ const parallel = function (
   const result: CompositeAnimation = {
     start: function (callback?: EndCallback) {
       if (doneCount === animations.length) {
-        if (callback) callback({ finished: true });
+        if (callback) {
+          callback({ finished: true });
+        }
         return;
       }
 
@@ -402,7 +412,9 @@ const parallel = function (
           doneCount++;
           if (doneCount === animations.length) {
             doneCount = 0;
-            if (callback) callback(endResult);
+            if (callback) {
+              callback(endResult);
+            }
             return;
           }
 
@@ -421,7 +433,9 @@ const parallel = function (
 
     stop: function (): void {
       animations.forEach((animation, idx) => {
-        if (!hasEnded[idx]) animation.stop();
+        if (!hasEnded[idx]) {
+          animation.stop();
+        }
         hasEnded[idx] = true;
       });
     },
@@ -488,15 +502,21 @@ const loop = function (
           iterationsSoFar === iterations ||
           result.finished === false
         ) {
-          if (callback) callback(result);
+          if (callback) {
+            callback(result);
+          }
         } else {
           iterationsSoFar++;
-          if (resetBeforeIteration) animation.reset();
+          if (resetBeforeIteration) {
+            animation.reset();
+          }
           animation.start(restart);
         }
       };
       if (!animation || iterations === 0) {
-        if (callback) callback({ finished: true });
+        if (callback) {
+          callback({ finished: true });
+        }
       } else {
         if (animation._isUsingNativeDriver()) {
           animation._startNativeLoop(iterations);
@@ -540,7 +560,9 @@ function forkEvent(
     return event;
   } else {
     return (...args: unknown[]) => {
-      if (typeof event === 'function') event(...args);
+      if (typeof event === 'function') {
+        event(...args);
+      }
       listener(...args);
     };
   }

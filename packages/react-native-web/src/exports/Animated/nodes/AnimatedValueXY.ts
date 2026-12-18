@@ -113,7 +113,9 @@ class AnimatedValueXY extends AnimatedWithChildren {
   resetAnimation(callback?: (value: { x: number; y: number }) => void): void {
     this.x.resetAnimation();
     this.y.resetAnimation();
-    if (callback) callback(this.__getValue());
+    if (callback) {
+      callback(this.__getValue());
+    }
   }
 
   /**
@@ -126,7 +128,9 @@ class AnimatedValueXY extends AnimatedWithChildren {
   stopAnimation(callback?: (value: { x: number; y: number }) => void): void {
     this.x.stopAnimation();
     this.y.stopAnimation();
-    if (callback) callback(this.__getValue());
+    if (callback) {
+      callback(this.__getValue());
+    }
   }
 
   /**

@@ -14,7 +14,9 @@ const normalizeColor = (
   color?: Nullable<number | string>,
   opacity: number | null = 1
 ): string | undefined => {
-  if (color == null) return;
+  if (color == null) {
+    return;
+  }
 
   let value: Nullable<string>;
 

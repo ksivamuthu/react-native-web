@@ -972,7 +972,9 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
   ) => {
     keys.forEach((key) => {
       const ref = key != null && this._cellRefs[key];
-      if (ref) ref.updateSeparatorProps(newProps);
+      if (ref) {
+        ref.updateSeparatorProps(newProps);
+      }
     });
   };
 
@@ -1469,13 +1471,17 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
         e.nativeEvent.layout
       );
     }
-    if (this.props.onLayout) this.props.onLayout(e);
+    if (this.props.onLayout) {
+      this.props.onLayout(e);
+    }
     this._scheduleCellsToRenderUpdate();
     this._maybeCallOnEdgeReached();
   };
 
   _onLayoutEmpty = (e: LayoutEvent) => {
-    if (this.props.onLayout) this.props.onLayout(e);
+    if (this.props.onLayout) {
+      this.props.onLayout(e);
+    }
   };
 
   _getFooterCellKey(): string {
@@ -1843,7 +1849,9 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
       tuple.viewabilityHelper.recordInteraction();
     });
     this._hasInteracted = true;
-    if (this.props.onScrollBeginDrag) this.props.onScrollBeginDrag(e);
+    if (this.props.onScrollBeginDrag) {
+      this.props.onScrollBeginDrag(e);
+    }
   };
 
   _onScrollEndDrag = (e: ScrollEvent): void => {
@@ -1854,14 +1862,18 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
     if (velocity) {
       this._scrollMetrics.velocity = this._selectOffset(velocity);
     }
-    if (this.props.onScrollEndDrag) this.props.onScrollEndDrag(e);
+    if (this.props.onScrollEndDrag) {
+      this.props.onScrollEndDrag(e);
+    }
   };
 
   _onMomentumScrollBegin = (e: ScrollEvent): void => {
     this._nestedChildLists.forEach((childList) => {
       childList._onMomentumScrollBegin(e);
     });
-    if (this.props.onMomentumScrollBegin) this.props.onMomentumScrollBegin(e);
+    if (this.props.onMomentumScrollBegin) {
+      this.props.onMomentumScrollBegin(e);
+    }
   };
 
   _onMomentumScrollEnd = (e: ScrollEvent): void => {
@@ -1869,7 +1881,9 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
       childList._onMomentumScrollEnd(e);
     });
     this._scrollMetrics.velocity = 0;
-    if (this.props.onMomentumScrollEnd) this.props.onMomentumScrollEnd(e);
+    if (this.props.onMomentumScrollEnd) {
+      this.props.onMomentumScrollEnd(e);
+    }
   };
 
   _updateCellsToRender = () => {

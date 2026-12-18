@@ -168,7 +168,9 @@ class AnimatedValue extends AnimatedWithChildren {
    */
   stopAnimation(callback?: (value: number) => void): void {
     this.stopTracking();
-    if (this._animation) this._animation.stop();
+    if (this._animation) {
+      this._animation.stop();
+    }
     this._animation = null;
     if (callback) {
       if (this.__isNative) {
@@ -210,7 +212,9 @@ class AnimatedValue extends AnimatedWithChildren {
    */
   animate(animation: Animation, callback: Nullable<EndCallback>): void {
     const previousAnimation = this._animation;
-    if (this._animation) this._animation.stop();
+    if (this._animation) {
+      this._animation.stop();
+    }
     this._animation = animation;
     animation.start(
       this._value,
@@ -219,7 +223,9 @@ class AnimatedValue extends AnimatedWithChildren {
       },
       (result) => {
         this._animation = null;
-        if (callback) callback(result);
+        if (callback) {
+          callback(result);
+        }
       },
       previousAnimation,
       this
@@ -230,7 +236,9 @@ class AnimatedValue extends AnimatedWithChildren {
    * Typically only used internally.
    */
   stopTracking(): void {
-    if (this._tracking) this._tracking.__detach();
+    if (this._tracking) {
+      this._tracking.__detach();
+    }
     this._tracking = null;
   }
 
@@ -241,7 +249,9 @@ class AnimatedValue extends AnimatedWithChildren {
     this.stopTracking();
     this._tracking = tracking;
     // Make sure that the tracking animation starts executing
-    if (this._tracking) this._tracking.update();
+    if (this._tracking) {
+      this._tracking.update();
+    }
   }
 
   _updateValue(value: number, flush: boolean): void {

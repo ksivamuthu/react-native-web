@@ -39,7 +39,9 @@ abstract class Animation {
   __debouncedOnEnd(result: EndResult): void {
     const onEnd = this.__onEnd;
     this.__onEnd = null;
-    if (onEnd) onEnd(result);
+    if (onEnd) {
+      onEnd(result);
+    }
   }
 }
 

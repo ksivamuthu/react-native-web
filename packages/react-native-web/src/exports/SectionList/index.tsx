@@ -179,7 +179,9 @@ export default class SectionList<
    */
   recordInteraction() {
     const listRef = this._wrapperListRef && this._wrapperListRef.getListRef();
-    if (listRef) listRef.recordInteraction();
+    if (listRef) {
+      listRef.recordInteraction();
+    }
   }
 
   /**
@@ -189,7 +191,9 @@ export default class SectionList<
    */
   flashScrollIndicators() {
     const listRef = this._wrapperListRef && this._wrapperListRef.getListRef();
-    if (listRef) listRef.flashScrollIndicators();
+    if (listRef) {
+      listRef.flashScrollIndicators();
+    }
   }
 
   /**

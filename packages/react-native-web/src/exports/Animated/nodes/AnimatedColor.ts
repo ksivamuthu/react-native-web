@@ -240,7 +240,9 @@ export default class AnimatedColor extends AnimatedWithChildren {
     this.g.stopAnimation();
     this.b.stopAnimation();
     this.a.stopAnimation();
-    if (callback) callback(this.__getValue());
+    if (callback) {
+      callback(this.__getValue());
+    }
   }
 
   /**
@@ -251,7 +253,9 @@ export default class AnimatedColor extends AnimatedWithChildren {
     this.g.resetAnimation();
     this.b.resetAnimation();
     this.a.resetAnimation();
-    if (callback) callback(this.__getValue());
+    if (callback) {
+      callback(this.__getValue());
+    }
   }
 
   __getValue(): ColorValue {
