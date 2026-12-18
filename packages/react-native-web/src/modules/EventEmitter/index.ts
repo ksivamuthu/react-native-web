@@ -9,19 +9,15 @@ import type * as RN from 'react-native';
 
 import type { Nullable } from '../../types';
 
-// oxlint-disable-next-line typescript/no-wrapper-object-types
-type UnsafeEventObject = Object;
+type EventMapOf<T> = T extends RN.IEventEmitter<infer Events> ? Events : never;
+type WritableArray<T extends ReadonlyArray<unknown>> = [...T];
 
-export type EventMap = Readonly<
-  Record<string, ReadonlyArray<UnsafeEventObject>>
->;
-
-// oxlint-disable-next-line typescript/no-explicit-any
-export type UntypedEvents = { [name: string]: Array<any> };
+export type EventMap = EventMapOf<RN.EventEmitter>;
+export type UntypedEvents = EventMapOf<typeof RN.DeviceEventEmitter>;
 
 type Registration = RN.EventSubscription & {
   context: unknown;
-  listener(...args: ReadonlyArray<UnsafeEventObject>): unknown;
+  listener(...args: EventMap[string]): unknown;
 };
 
 export default class EventEmitter<
@@ -59,12 +55,15 @@ export default class EventEmitter<
     return entry;
   }
 
-  emit<K extends keyof Events>(eventType: K, ...args: Events[K]): void {
+  emit<K extends keyof Events>(
+    eventType: K,
+    ...args: WritableArray<Events[K]>
+  ): void {
     const listeners = this.registry.get(eventType);
 
     if (listeners != null) {
       for (const { listener, context } of [...listeners]) {
-        listener.apply(context, args as [...Events[K]]);
+        listener.apply(context, args);
       }
     }
   }
