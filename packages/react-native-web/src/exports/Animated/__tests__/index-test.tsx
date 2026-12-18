@@ -10,11 +10,11 @@ import { type ComponentRef, createRef } from 'react';
 import { assert, describe, expect, test, vi } from 'vitest';
 
 import Animated from '..';
+import Easing from '../../Easing';
 import AnimatedImplementation, {
   type CompositeAnimation
-} from '../../../vendor/react-native/Animated/AnimatedImplementation';
-import type { EndCallback } from '../../../vendor/react-native/Animated/animations/Animation';
-import Easing from '../../Easing';
+} from '../AnimatedImplementation';
+import type { EndCallback } from '../animations/Animation';
 
 const AnimatedInterpolation = Animated.Interpolation;
 

@@ -14,7 +14,7 @@ import { useRef } from 'react';
 import AnimatedColor, {
   type AnimatedColorConfig,
   type InputValue
-} from '../../vendor/react-native/Animated/nodes/AnimatedColor';
+} from '../Animated/nodes/AnimatedColor';
 
 export default function useAnimatedColor(
   inputValue?: InputValue,

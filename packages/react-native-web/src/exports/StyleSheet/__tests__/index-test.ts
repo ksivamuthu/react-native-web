@@ -7,8 +7,8 @@
 
 import { describe, expect, test } from 'vitest';
 
-import AnimatedStyle from '../../../vendor/react-native/Animated/nodes/AnimatedStyle';
-import AnimatedValue from '../../../vendor/react-native/Animated/nodes/AnimatedValue';
+import AnimatedStyle from '../../Animated/nodes/AnimatedStyle';
+import AnimatedValue from '../../Animated/nodes/AnimatedValue';
 import StyleSheet from '../index';
 
 describe('StyleSheet', () => {

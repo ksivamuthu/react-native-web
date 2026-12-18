@@ -20,12 +20,12 @@ import {
 } from 'react';
 import type * as RN from 'react-native';
 
+import type { ScrollEvent as NativeScrollEvent } from '../../modules/CoreEventTypes';
 import dismissKeyboard from '../../modules/dismissKeyboard';
 import mergeRefs from '../../modules/mergeRefs';
 import TextInputState from '../../modules/TextInputState';
 import type { ResponderEvent } from '../../modules/useResponderEvents/createResponderEvent';
 import type { HostNode, LayoutEvent, Nullable } from '../../types';
-import type { ScrollEvent as NativeScrollEvent } from '../../vendor/react-native/Types/CoreEventTypes';
 import Dimensions from '../Dimensions';
 import StyleSheet from '../StyleSheet';
 import UIManager from '../UIManager';

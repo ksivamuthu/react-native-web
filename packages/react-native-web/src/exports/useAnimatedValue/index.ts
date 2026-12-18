@@ -13,7 +13,7 @@ import { useRef } from 'react';
 
 import AnimatedValue, {
   type AnimatedValueConfig
-} from '../../vendor/react-native/Animated/nodes/AnimatedValue';
+} from '../Animated/nodes/AnimatedValue';
 
 export default function useAnimatedValue(
   initialValue: number,

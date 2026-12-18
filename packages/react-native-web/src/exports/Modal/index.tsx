@@ -20,10 +20,10 @@ import {
 } from 'react';
 import type * as RN from 'react-native';
 
-import { VirtualizedListContextResetter } from '../../vendor/react-native/VirtualizedList/VirtualizedListContext';
 import ScrollViewContext from '../ScrollView/ScrollViewContext';
 import type View from '../View';
 import type { ViewProps } from '../View';
+import { VirtualizedListContextResetter } from '../VirtualizedList/VirtualizedListContext';
 import ModalAnimation from './ModalAnimation';
 import ModalContent from './ModalContent';
 import ModalFocusTrap from './ModalFocusTrap';
